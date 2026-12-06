@@ -4,12 +4,14 @@ import { sim } from '../flight/sim.js'
 import * as THREE from 'three'
 import { SUN_DIR, SUN_COLOR } from './sun.js'
 import { loadLog } from '../boot/loadLog.js'
+import { crashView } from './CameraRig.jsx'
 
 // A meadow between the camera and the runway. Every blade is one instance of
 // a tapered strip; the vertex shader sways it in the wind and wraps it around
 // the camera's x, so a fixed patch of grass covers the whole takeoff run.
 
 const RUNWAY_EDGE = 24
+const SPECTATOR_Z = 80 // about where the takeoff camera stands
 const lowPower = typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches
 const DENSITY = lowPower ? 0.4 : 1
 
@@ -252,8 +254,10 @@ export function Grass() {
       const u = l.material.uniforms
       u.uTime.value = time.current
       u.uCam.value.copy(camera.position)
+      // The runway camera stands out on the runway: the meadow stays where it was
+      if (crashView.runway) u.uCam.value.z = SPECTATOR_Z
       // The far layer stops where the near layer begins
-      if (l.far) u.uMaxZ.value = camera.position.z - 26
+      if (l.far) u.uMaxZ.value = u.uCam.value.z - 26
     }
   })
 

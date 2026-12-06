@@ -34,6 +34,13 @@ const OLEO_END = 0.5
 
 const smooth = (t) => t * t * (3 - 2 * t)
 
+// The control surfaces, which sim.js moves (the elevators go hard up as the
+// plane pulls out of its dive). Each turns
+// about the hinge_axis in its glTF extras (model space; positive is trailing
+// edge down, or for the rudder toward the left wing)
+const SURFACES = ['Rudder', 'Elevator_L', 'Elevator_R']
+const hinge = new THREE.Quaternion()
+
 export function useTrijetRig(rootRef, animations = []) {
   const rig = useRef(null)
 
@@ -75,7 +82,14 @@ export function useTrijetRig(rootRef, animations = []) {
       action.paused = true
     }
 
+    const surfaces = SURFACES.map((name) => {
+      const obj = get(name)
+      const axis = obj?.userData.hinge_axis
+      return axis && { obj, axis: new THREE.Vector3(...axis).normalize(), rest: obj.quaternion.clone() }
+    })
+
     rig.current = {
+      surfaces,
       fans: ['L', 'C', 'R'].map((id) => ({ id, obj: get(`Fan_${id}`), blur: get(`Fan_${id}`)?.getObjectByName('FanBlur') })),
       lights,
       gear,
@@ -90,7 +104,7 @@ export function useTrijetRig(rootRef, animations = []) {
     const r = rig.current
     if (!r) return
     const dt = Math.min(rawDt, 1 / 20)
-    const { phase, switches } = useFlight.getState()
+    const { phase, switchOn } = useFlight.getState()
 
     for (const fan of r.fans) {
       if (!fan.obj) continue
@@ -98,6 +112,9 @@ export function useTrijetRig(rootRef, animations = []) {
       fan.obj.rotation.x -= n1 * FAN_MAX_SPEED * dt * sim.timeScale
       if (fan.blur) fan.blur.material.opacity = Math.max(0, Math.min(0.8, (n1 - 0.3) * 1.4))
     }
+
+    const angles = [sim.rudder, sim.elevator[0], sim.elevator[1]]
+    r.surfaces.forEach((s, i) => s && s.obj.quaternion.copy(s.rest).multiply(hinge.setFromAxisAngle(s.axis, angles[i])))
 
     if (r.action) {
       const oleo = sim.airborne ? Math.min(OLEO_END, sim.clock - sim.airborneAt) : 0
@@ -115,16 +132,18 @@ export function useTrijetRig(rootRef, animations = []) {
     // beacons once engines run, strobes + landing light for takeoff.
     const t = sim.clock
     const engineRunning = Object.values(sim.engines).some((e) => e.started)
-    const onRunway = phase === 'go' || phase === 'takeoff' || phase === 'airborne' || phase === 'done'
+    const free = phase === 'free'
+    const onRunway = phase === 'go' || phase === 'takeoff' || phase === 'airborne' || free
     // No strobe flash frozen on screen in slow motion
     const strobePulse = sim.timeScale < 0.5 ? 1 : t % 1.2
     const levels = {
-      Light_Nav_L: switches.my ? 3 : 0,
-      Light_Nav_R: switches.my ? 3 : 0,
+      Light_Nav_L: switchOn ? 3 : 0,
+      Light_Nav_R: switchOn ? 3 : 0,
       Light_Beacon_Top: engineRunning && t % 1 < 0.12 ? 8 : 0,
       Light_Beacon_Bottom: engineRunning && (t + 0.5) % 1 < 0.12 ? 8 : 0,
       Light_Strobe_Tail: onRunway && (strobePulse < 0.05 || (strobePulse > 0.15 && strobePulse < 0.2)) ? 25 : 0,
-      Light_Landing: onRunway ? 10 : 0,
+      // (flying free, the landing lights come on with the gear)
+      Light_Landing: onRunway && (!free || sim.gear < 0.5) ? 10 : 0,
     }
     for (const light of r.lights) {
       for (const m of light.materials) m.emissiveIntensity = levels[light.name]

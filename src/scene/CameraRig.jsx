@@ -2,8 +2,10 @@ import { useEffect, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import { sim, thrust, sinceFlameout, BANK, KNIFE_PITCH, COUGHS } from '../flight/sim.js'
-import { planePose, planeCenter } from './Plane.jsx'
+import { crashTime, restPose, HANG_TIME, FALL_TIME, DIVE_AT, STOP_AT, NOSE } from '../flight/sim.js'
+import { planePose, planeCenter, ENGINE_HIT } from './Plane.jsx'
 import { edgePoint, AIM_S } from './wing.js'
+import { skip } from '../flight/skipToCrash.js'
 
 const { damp, degToRad, clamp, lerp } = THREE.MathUtils
 
@@ -41,10 +43,38 @@ const ASIDE_X = 0.25 // of the frame's width
 const ASIDE_Y = 0.27 // of its height, portrait
 const smooth = (t) => t * t * (3 - 2 * t)
 
+// Scene 3's end. The enemy's hit knocks the camera, which then locks off:
+// the plane rises, hangs and drops out of a still shot. It holds on the
+// empty sky (and the puff the plane left) for a beat, then tips down and dives after it down its smoke trail, catching up to fly
+// beside it. Then a cut to a camera on the runway, waiting where the plane
+// will stop: it watches it pull out of the dive, plop down and skid right up
+// to the lens.
+const HIT_KICK = 1.3
+const DIVE_TILT = 0.45 // seconds for the camera to tip down after it...
+const DIVE_DOWN = degToRad(35) // ...though never further than this: the plane's far below, out of the shot...
+const CATCH_TIME = 1.4 // ...until the camera catches up with it, and it comes up into the shot
+const CHASE = new THREE.Vector3(0, 10, 95) // where it catches up to: beside the falling plane, a little above...
+const CHASE_FOV = { landscape: 48, portrait: 62 } // ...with a wider lens, so it's close enough to stay unpainted
+// The runway camera never moves: a long lens, so when the nose stops a
+// metre away it fills the frame
+const RUNWAY_FOV = { landscape: 22, portrait: 32 }
+const CLOSE_UP_TIME = 0.9 // seconds before it stops the nose is lit up and the shading eased off (see crashView.closeUp)
+// Metres in front of the nose (once it's stopped) the runway camera stands,
+// on the line the nose ends up pointing along, looking straight back along
+// it: close enough that the frame ends up nothing but yellow paint
+// (<CloseUp> takes it from there)
+const LENS_GAP = 0.6 // (the camera's near plane is at 0.5)
+
 // What the boost camera is aiming at this frame, including the shift that
 // moves the floating plane aside. The Constellar card hangs off this, so it
 // stays put in the shot however the camera drifts.
 export const boostView = { look: new THREE.Vector3() }
+
+// For the 2D overlays, the grass, the lights and the effects: where the
+// engine the enemy shoots is on screen (CSS pixels), how far the camera's
+// tipped down after the falling plane (0 → 1), whether it's the runway
+// camera, and how close the nose has come up to it (0 → 1)
+export const crashView = { engine: new THREE.Vector2(), lift: 0, runway: false, closeUp: 0 }
 
 // How far the boost camera sits from the plane, and how much of the world
 // it sees at the plane's distance (metres). `space` 0 → 1 widens it from the
@@ -67,6 +97,10 @@ const lead = new THREE.Vector3()
 const pull = new THREE.Vector3()
 const boostLook = new THREE.Vector3()
 const boostPos = new THREE.Vector3()
+const nose = new THREE.Vector3(...NOSE)
+const crashAim = new THREE.Vector3()
+const heading = new THREE.Vector3()
+const onScreen = new THREE.Vector3()
 
 // Scene 1: eye-level spectator at the runway edge, a little ahead of the
 // plane so the engine fans are visible. On portrait phones it frames the
@@ -82,6 +116,7 @@ export function CameraRig() {
   const offset = useRef({ cam: 0, look: 0 }) // heights above the plane, smoothed
   const drag = useRef({ yaw: 0, pitch: 0, targetYaw: 0, targetPitch: 0, active: false })
   const boost = useRef({ w: 0, anchor: new THREE.Vector3(), velocity: new THREE.Vector3(), lead: new THREE.Vector3(), shakeT: 0, aside: 0 })
+  const crash = useRef({ hold: new THREE.Vector3(), holdLook: new THREE.Vector3(), lens: null, aim: new THREE.Vector3() })
   const el = useThree((s) => s.gl.domElement)
 
   // Click-drag on the scene orbits the camera up to DRAG_MAX degrees; it eases home on release
@@ -134,11 +169,19 @@ export function CameraRig() {
   }, [el])
 
   useFrame((state, rawDt) => {
+    // In free flight the easter egg flies its own chase camera
+    if (sim.free) return
     const dt = Math.min(rawDt, 1 / 20)
     const cam = state.camera
     const aspect = state.size.width / state.size.height
     const portrait = aspect < 1
-    const fov = portrait ? 46 : 30
+    const k = crashTime() // seconds since the enemy's shot hit, or -1
+    crashView.runway = k >= HANG_TIME + FALL_TIME
+    // How far the camera's got diving after the falling plane, 0 → 1
+    const dive = k > HANG_TIME ? smooth(clamp((k - HANG_TIME - DIVE_AT) / CATCH_TIME, 0, 1)) : 0
+    const lens = portrait ? 'portrait' : 'landscape'
+    crashView.closeUp = crashView.runway ? smooth(clamp((k - STOP_AT + CLOSE_UP_TIME) / CLOSE_UP_TIME, 0, 1)) : 0
+    const fov = crashView.runway ? RUNWAY_FOV[lens] : lerp(portrait ? 46 : 30, CHASE_FOV[lens], dive)
     if (cam.fov !== fov) {
       cam.fov = fov
       cam.updateProjectionMatrix()
@@ -207,6 +250,14 @@ export function CameraRig() {
         bo.velocity.multiplyScalar(Math.exp(-3.2 * dt)).addScaledVector(pull.subVectors(center, bo.anchor), 2.4 * dt)
         bo.anchor.addScaledVector(bo.velocity, dt)
       }
+      if (skip.snapCamera) {
+        // ?scene=crash just fast-forwarded here: settle on the plane at once
+        skip.snapCamera = false
+        bo.w = 1
+        bo.anchor.copy(center)
+        bo.velocity.set(0, 0, 0)
+        bo.lead.set(0, 0, 0)
+      }
       // The plane surges ahead in frame as the boost hits
       lead.set(sim.vx, sim.vy, 0).normalize().multiplyScalar(BOOST_LEAD * sim.boost)
       bo.lead.x = damp(bo.lead.x, lead.x, 1.2, dt)
@@ -249,14 +300,67 @@ export function CameraRig() {
       const since = sinceFlameout() - at
       if (sim.flameoutAt !== null && since >= 0) jolt += COUGH_KICK * strength * Math.exp(-since * 7)
     }
+    if (k >= 0) jolt += HIT_KICK * Math.exp(-k * 7)
     if (reducedMotion) jolt = 0
     const st = (bo.shakeT += dt)
-    const jx = (Math.sin(st * 31) * 0.5 + Math.sin(st * 17.3 + 1) * 0.3 + Math.sin(st * 7.1 + 2) * 0.2) * jolt
-    const jy = (Math.sin(st * 27 + 3) * 0.5 + Math.sin(st * 19.7) * 0.3 + Math.sin(st * 5.3 + 1) * 0.2) * jolt
+    const wx = Math.sin(st * 31) * 0.5 + Math.sin(st * 17.3 + 1) * 0.3 + Math.sin(st * 7.1 + 2) * 0.2
+    const wy = Math.sin(st * 27 + 3) * 0.5 + Math.sin(st * 19.7) * 0.3 + Math.sin(st * 5.3 + 1) * 0.2
+    const jx = wx * jolt
+    const jy = wy * jolt
     cam.lookAt(look.current.x + Math.sin(t * 37) * shake + jx, look.current.y + Math.sin(t * 53 + 1) * shake + jy, look.current.z)
 
     // Bank partway with the plane (positive turns the picture clockwise, standing the wing up)
     cam.rotateZ(BANKED_ROLL * b + Math.sin(st * 23 + 5) * 0.004 * jolt)
+
+    // Scene 3's end: from the hit, the hang, the fall and the landing have shots of their own
+    const cr = crash.current
+    crashView.lift = 0
+    if (k < 0) {
+      // Until then, keep hold of the shot, to lock off on it
+      cr.hold.copy(cam.position)
+      cr.holdLook.copy(look.current)
+      cr.lens = null
+    } else if (!crashView.runway) {
+      const fall = k - HANG_TIME
+      planeCenter(center)
+      // Locked off (but for the hit's knock) while it hangs and drops; still
+      // on the empty sky; then it tips down and dives after the plane, down
+      // its smoke trail, catching up to fly beside it
+      const tilt = smooth(clamp((fall - DIVE_AT) / DIVE_TILT, 0, 1))
+      cam.position.lerpVectors(cr.hold, boostPos.copy(center).add(CHASE), dive)
+      // Toward the plane, but no steeper than DIVE_DOWN
+      crashAim.subVectors(center, cam.position).normalize()
+      if (crashAim.y < -Math.sin(DIVE_DOWN)) {
+        const across = Math.cos(DIVE_DOWN) / Math.hypot(crashAim.x, crashAim.z)
+        crashAim.set(crashAim.x * across, -Math.sin(DIVE_DOWN), crashAim.z * across)
+      }
+      heading.subVectors(cr.holdLook, cr.hold).normalize()
+      crashAim.lerpVectors(heading, crashAim, tilt).normalize().multiplyScalar(100).add(cam.position)
+      // (Still the hit's knock early on; no shaking in the dive)
+      cam.lookAt(crashAim.x + jx, crashAim.y + jy, crashAim.z)
+      crashView.lift = tilt
+    } else {
+      if (!cr.lens) {
+        // Cut: standing on the runway just ahead of where the nose will stop,
+        // looking straight back along the line it'll be pointing, down the runway
+        const rest = restPose()
+        planePose(pose, rest.x, rest.y, rest.pitch, rest.roll, rest.yaw, rest.z)
+        const ahead = boostPos.set(1, 0, 0).transformDirection(pose).multiplyScalar(LENS_GAP)
+        cr.lens = nose.clone().applyMatrix4(pose).add(ahead)
+        cr.aim.copy(cr.lens).addScaledVector(ahead, -10)
+      }
+      // Locked off: the plane comes into place, the camera never moves
+      cam.position.copy(cr.lens)
+      cam.lookAt(cr.aim)
+    }
+
+    // Where the engine the enemy's shooting at is on screen, for the bullet
+    if (sim.shotAt !== null && k < HANG_TIME) {
+      cam.updateMatrixWorld()
+      planePose(pose, sim.x, sim.y, sim.pitch, sim.roll, sim.yaw, sim.z)
+      onScreen.copy(ENGINE_HIT).applyMatrix4(pose).project(cam)
+      crashView.engine.set((onScreen.x * 0.5 + 0.5) * state.size.width, (0.5 - onScreen.y * 0.5) * state.size.height)
+    }
   })
   return null
 }

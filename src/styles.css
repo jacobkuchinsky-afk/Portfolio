@@ -3,8 +3,50 @@
   --dash-h: clamp(150px, 20dvh, 230px);
   --ink: #ebe6d8;
   --banana: #ffd84d;
+  /* The plane's paint as the crash's last close-up shows it, on average
+     (measured off the frame): under scene 4's picture of it, as a fallback */
+  --nose: #e7c65e;
   --ink-dark: #2a2416;
   --sans: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  /* Scene 4's story: Babo's name, rough painted titles, clean text */
+  --name: 'Chewy', var(--sans);
+  --display: 'Rubik Dirt', var(--sans);
+  --body: 'Ubuntu', var(--sans);
+}
+
+/* Built by scripts/fonts.sh. Each is fetched only when text set in it shows
+   (scene 4), and <Drive> asks for them as scene 4 starts. Rubik Dirt has
+   capitals, digits and punctuation only: everything in it is uppercase */
+@font-face {
+  font-family: 'Rubik Dirt';
+  src: url('/fonts/rubik-dirt-caps.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+}
+/* The pen writing on the taped photo: only the letters it uses */
+@font-face {
+  font-family: 'Caveat Note';
+  src: url('/fonts/caveat-note.woff2') format('woff2');
+  font-weight: 500;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Chewy';
+  src: url('/fonts/chewy-400.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Ubuntu';
+  src: url('/fonts/ubuntu-400.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Ubuntu';
+  src: url('/fonts/ubuntu-700.woff2') format('woff2');
+  font-weight: 700;
+  font-display: swap;
 }
 
 * {
@@ -39,6 +81,11 @@ button {
   grid-template-columns: minmax(0, 1fr);
   grid-template-rows: 1fr var(--dash-h);
   height: 100dvh;
+  /* Nothing may stick out of the screen: the red button waits just past the
+     dashboard's right edge on phones, and anything wider than the screen
+     makes phone browsers widen the whole page, cutting off every
+     full-screen layer (the opening, the boarding pass) on the right */
+  overflow: clip;
 }
 
 .sky {
@@ -51,9 +98,8 @@ button {
 
 .dash {
   --h: var(--dash-h);
-  --col: min(calc(var(--h) * 0.74), 28vw);
-  --gap: clamp(14px, 4vw, 56px);
-  --row-w: calc(3 * var(--col) + 2 * var(--gap));
+  --col: min(calc(var(--h) * 0.9), 44vw);
+  --row-w: var(--col);
   position: relative;
   display: grid;
   place-items: center;
@@ -64,12 +110,11 @@ button {
   user-select: none;
 }
 
-/* Equal-width columns, so GO always sits dead centre */
+/* The switch, dead centre (a grid so free flight can swap in its screens) */
 .dash-row {
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: var(--col);
-  column-gap: var(--gap);
   align-items: start;
 }
 
@@ -83,7 +128,7 @@ button {
 /* ----- Switches: a lit rocker in a black bezel ----- */
 /* Plain-CSS port of the user's Sass rocker switch. Every size comes from
    --sw (the switch width), so it scales with the strip. Colour comes from --c:
-   unlit red when off, lit banana yellow when on, unlit grey while GO is locked. */
+   unlit red when off, lit banana yellow when on. */
 
 .rocker {
   /* The bezel adds a border of 0.133 × width all round: total height ≈ 0.75 × the strip,
@@ -117,9 +162,6 @@ button {
 }
 .col[data-state='on'] .rocker {
   --c: #ffd84d;
-}
-.col[data-state='locked'] .rocker {
-  --c: #8f8f8f;
 }
 
 .rocker-key {
@@ -223,12 +265,10 @@ button {
 
 .rocker-label {
   color: #2c2c2a;
-  font-size: clamp(11px, calc(var(--h) * 0.07), 14px);
+  font-size: clamp(12px, calc(var(--h) * 0.075), 15px);
   font-weight: 600;
   letter-spacing: 0.12em;
-}
-.col[data-state='locked'] .rocker-label {
-  color: #5f5e5a;
+  white-space: nowrap;
 }
 
 @keyframes rocker-flicker {
@@ -258,13 +298,13 @@ button {
 }
 
 /* ----- Scene 3: the lever ----- */
-/* Fades in to the left of the switches, which stay exactly where they are.
+/* Fades in to the left of the switch, which stays exactly where it is.
    Seen head on: a ball knob on a short chrome shaft, riding up a gated slot
    in a recessed plate. The lever pivots behind the plate, so it leans toward
    you as it travels: the knob sits below where the shaft comes out of the
    slot at the bottom of its travel, over it in the middle (pointing straight
    at you, a touch bigger), and above it at the top. --t is its position, 0 → 1,
-   set every frame by <Throttle>. The knob is the switches' plastic: unlit red
+   set every frame by <Throttle>. The knob is the switch's plastic: unlit red
    at idle, warming to lit banana yellow as it goes up. */
 .throttle {
   --t: 0;
@@ -316,7 +356,7 @@ button {
   outline-offset: 6px;
 }
 
-/* The plate: the switches' black bezel around a dark recessed face */
+/* The plate: the switch's black bezel around a dark recessed face */
 .lever {
   position: relative;
   width: var(--plate-w);
@@ -473,7 +513,7 @@ button {
   letter-spacing: 0.12em;
 }
 
-/* Narrow screens have no room beside the switches: the lever stands just
+/* Narrow screens have no room beside the switch: the lever stands just
    above the panel on the left instead, with its hint above it. Once it's
    done its job it fades away, leaving the sky to the Constellar card */
 @media (max-width: 760px) {
@@ -501,7 +541,7 @@ button {
 }
 
 /* ----- Scene 3: the big red button ----- */
-/* Mirrors the lever, on the right of the switches. A domed red cap in a
+/* Mirrors the lever, on the right of the switch. A domed red cap in a
    hole in a black bezel. Out, it stands proud: you see its side wall (the
    dark band under the dome). Pressed (data-pos="in"), it travels into the
    hole: a little smaller as it moves away, the wall gone, the dark of the
@@ -610,8 +650,8 @@ button {
   cursor: default;
 }
 
-/* Narrow screens: on the dashboard too. <RedButton> shrinks the switches
-   and slides them left to make room, and places the button beside them */
+/* Narrow screens: on the dashboard too. <RedButton> shrinks the switch
+   and slides it left to make room, and places the button beside them */
 @media (max-width: 760px) {
   .red {
     --cap: calc(var(--h) * 0.4);
@@ -623,7 +663,7 @@ button {
   transition: transform 0.6s cubic-bezier(0.3, 0, 0.2, 1);
 }
 
-/* Plain hint above the panel once GO unlocks */
+/* Plain hint above the panel, if the switch hasn't been flipped after a few seconds */
 .go-hint {
   position: absolute;
   left: 50%;
@@ -647,6 +687,7 @@ button {
 
 .sound {
   position: absolute;
+  z-index: 40; /* over the sky's overlays, like the closing yellow */
   right: 14px;
   bottom: calc(100% + 14px);
   padding: 6px 12px;
@@ -993,45 +1034,371 @@ button {
   visibility: visible;
 }
 
-/* ---------- End of scene ---------- */
+/* The enemy's shot, on its pixel grid; <Bullet> draws and sizes it. Under the
+   enemy, so the bullet comes out from behind its nose */
+.bullet {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 29;
+  image-rendering: pixelated;
+  pointer-events: none;
+}
+
+/* ---------- Scene 3's end: the nose fills the frame ---------- */
+
+/* <CloseUp> lays the copy of the stopped frame here, exactly over the live picture */
+.close-up {
+  position: absolute;
+  inset: 0;
+  z-index: 25;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+/* ---------- Scene 4: 2D ---------- */
+
+/* <Scene4>'s layer, over the whole screen, dashboard strip included. Its
+   picture is the crash's last frame, copied exactly, so it appears without
+   anything on screen changing; the flat yellow under it is only a fallback */
+.scene4 {
+  position: fixed;
+  inset: 0;
+  z-index: 35;
+  background: var(--nose);
+  visibility: hidden;
+  pointer-events: none;
+}
+.scene4.is-on {
+  visibility: visible;
+}
+.scene4-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* The sound pill, back in the top-right corner. It fades in as the
+   dashboard (and the pill riding on it) leaves the bottom of the screen */
+.scene4 .sound {
+  top: calc(14px + env(safe-area-inset-top));
+  right: calc(14px + env(safe-area-inset-right));
+  bottom: auto;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: auto;
+}
+.scene4 .sound.is-shown {
+  opacity: 1;
+  visibility: visible;
+  transition:
+    opacity 0.4s ease var(--drop),
+    visibility 0s var(--drop);
+}
+
+/* <Drive>'s canvas: the skatepark and Babo. On touch screens, holding
+   either half of it drives that way */
+.drive {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  visibility: hidden;
+  touch-action: none;
+}
+.drive.is-on {
+  visibility: visible;
+  pointer-events: auto;
+}
+
+/* Babo's story, set into the face of the ground (<Drive>; the engine pins
+   each panel to its place along the course). Cream on the dark ground like
+   the GO LEFT paint, photos in a thin cream frame, dates in banana. Each
+   fades in as it first scrolls onto the screen */
+.story {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+/* His nameplate, set in under where he lands: bold, plain, centred */
+.story-name {
+  position: absolute;
+  left: 0;
+  top: 0;
+  translate: -50% 10px;
+  color: var(--ink);
+  font-family: var(--body);
+  text-align: center;
+  white-space: nowrap;
+  opacity: 0;
+  will-change: transform;
+}
+.story-name.is-shown {
+  opacity: 1;
+  translate: -50% 0;
+  transition: opacity 0.8s ease, translate 0.8s ease;
+}
+.story-name h2 {
+  margin: 0;
+  font-family: var(--name);
+  font-size: clamp(40px, 4.2vw, 66px);
+  font-weight: 400; /* Chewy is already heavy: no faux bold */
+  line-height: 1;
+  letter-spacing: 0.02em;
+}
+.story-name p {
+  margin: 6px 0 0;
+  color: rgba(235, 230, 216, 0.82);
+  font-size: clamp(14px, 1.2vw, 19px);
+}
+
+.story-panel {
+  --panel-w: min(560px, 70vw);
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: var(--panel-w);
+  margin-left: calc(var(--panel-w) / -2);
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 18px;
+  align-items: start;
+  color: var(--ink);
+  opacity: 0;
+  translate: 0 10px;
+  will-change: transform;
+}
+.story-panel:not(:has(img)) {
+  --panel-w: min(410px, 70vw);
+  grid-template-columns: 1fr;
+}
+.story-panel.is-shown {
+  opacity: 1;
+  translate: 0 0;
+  transition: opacity 0.8s ease, translate 0.8s ease;
+}
+/* Babo over it: it lights up a little. A faint plate behind it, the photo's
+   frame and the title in banana, the text a shade brighter */
+.story-panel::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: -14px -18px;
+  border-radius: 14px;
+  background: rgba(235, 230, 216, 0.07);
+  opacity: 0;
+  transition: opacity 0.35s ease;
+  pointer-events: none;
+}
+.story-panel.is-near::before {
+  opacity: 1;
+}
+.story-panel.is-near h3 {
+  color: var(--banana);
+}
+.story-panel.is-near img {
+  border-color: var(--banana);
+}
+.story-panel.is-near p:not(.story-when) {
+  color: rgba(235, 230, 216, 0.96);
+}
+.story-panel h3,
+.story-panel p:not(.story-when) {
+  transition: color 0.35s ease;
+}
+.story-panel img {
+  transition: border-color 0.35s ease;
+}
+.story-panel img {
+  display: block;
+  width: auto;
+  height: min(190px, 21dvh);
+  border: 2px solid rgba(235, 230, 216, 0.9);
+  border-radius: 6px;
+  user-select: none;
+}
+.story-panel img.is-pixelated {
+  image-rendering: pixelated;
+}
+.story-text {
+  min-width: 0;
+}
+.story-when {
+  margin: 0 0 4px;
+  color: var(--banana);
+  font-family: var(--body);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+/* Rubik Dirt's specks get hard to read this small: a thin outline in the
+   same colour, painted under the letters, fills the finest and shrinks the
+   rest, so they stay rough but read cleanly */
+.story-panel h3 {
+  margin: 0 0 8px;
+  font-family: var(--display);
+  font-size: clamp(20px, 1.9vw, 30px);
+  font-weight: 400;
+  line-height: 1.05;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  -webkit-text-stroke: 0.05em currentColor;
+  paint-order: stroke fill;
+}
+.story-panel p:not(.story-when) {
+  margin: 0;
+  color: rgba(235, 230, 216, 0.82);
+  font-family: var(--body);
+  font-size: clamp(14px, 1.12vw, 18px);
+  line-height: 1.45;
+}
+.story-panel a {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 8px;
+  color: var(--ink);
+  font-family: var(--body);
+  font-size: clamp(14px, 1.12vw, 18px);
+  font-weight: 700;
+  text-underline-offset: 3px;
+  pointer-events: auto;
+}
+.story-panel a:focus-visible {
+  outline: 2px solid var(--banana);
+  outline-offset: 3px;
+}
+.story-panel a svg {
+  width: 0.9em;
+  height: 0.9em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+/* Phones: the photo above the words */
+@media (max-width: 600px) {
+  .story-panel {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+  .story-panel img {
+    height: min(110px, 13dvh);
+  }
+}
+/* Short screens (a phone on its side): less ground to fill */
+@media (max-height: 560px) {
+  .story-panel img {
+    height: 64px;
+  }
+  .story-panel h3 {
+    margin-bottom: 3px;
+  }
+}
+
+/* The A / D keys riding above Babo (<Drive> moves them; --key scales them
+   with him). Chunky keycaps: pressed, they sink and light up banana */
+.drive-keys {
+  --key: 44px;
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: flex;
+  gap: calc(var(--key) * 0.22);
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.4s, visibility 0.4s;
+  will-change: transform;
+}
+.drive-keys.is-shown {
+  opacity: 1;
+  visibility: visible;
+}
+.drive-key {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: calc(var(--key) * 0.04);
+  min-width: calc(var(--key) * 1.3);
+  height: var(--key);
+  padding: 0 calc(var(--key) * 0.14);
+  border: 2px solid var(--ink-dark);
+  border-radius: calc(var(--key) * 0.2);
+  background: #f6f1e3;
+  color: var(--ink-dark);
+  font: 700 calc(var(--key) * 0.42) / 1 var(--sans);
+  box-shadow: 0 calc(var(--key) * 0.1) 0 var(--ink-dark);
+  transform: translateY(calc(var(--key) * -0.1));
+  transition: transform 0.06s, box-shadow 0.06s, background-color 0.06s;
+  pointer-events: auto;
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.drive-key svg {
+  width: calc(var(--key) * 0.34);
+  height: calc(var(--key) * 0.34);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.drive-key[data-pressed] {
+  transform: none;
+  box-shadow: 0 0 0 var(--ink-dark);
+  background: var(--banana);
+}
+
+/* The dashboard stays on top of the picture, then drops straight off the
+   bottom, speeding up as it goes (no hop up first), taking the sound
+   pill above it along. Back in place at once on a replay */
+.dash[data-scene4] {
+  z-index: 36;
+}
+.dash[data-scene4='gone'] {
+  transform: translateY(calc(100% + 64px));
+  visibility: hidden;
+  transition:
+    transform var(--drop) cubic-bezier(0.55, 0, 0.9, 0.35),
+    visibility 0s var(--drop);
+}
+
+/* ---------- Watch it again (?scene=crash, ?scene=4) ---------- */
 
 .scene-end {
   position: absolute;
-  left: 50%;
-  top: 24px;
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  padding: 10px 12px 10px 18px;
-  border-radius: 999px;
-  background: rgba(42, 36, 22, 0.86);
-  color: #fbf8f1;
-  font-size: 14px;
-  transform: translate(-50%, -12px);
+  z-index: 40;
+  left: calc(14px + env(safe-area-inset-left));
+  top: calc(14px + env(safe-area-inset-top));
   opacity: 0;
   visibility: hidden;
+  transform: translateY(-8px);
   transition: opacity 0.5s, transform 0.5s, visibility 0.5s;
 }
 .scene-end.is-shown {
   opacity: 1;
   visibility: visible;
-  transform: translate(-50%, 0);
-}
-.scene-end p {
-  margin: 0;
-  white-space: nowrap;
+  transform: none;
 }
 .scene-end button {
-  padding: 7px 14px;
+  padding: 6px 12px;
   border: 0;
   border-radius: 999px;
-  background: var(--banana);
-  color: var(--ink-dark);
-  font-weight: 600;
+  background: rgba(42, 36, 22, 0.6);
+  color: #fbf8f1;
+  font-size: 12px;
   cursor: pointer;
   white-space: nowrap;
 }
-
 
 @media (prefers-reduced-motion: reduce) {
   #root *,
@@ -1040,4 +1407,399 @@ button {
     animation: none !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+/* ---------- Scene 5: the floor ---------- */
+
+/* Off the cliff, scene 4's copy of the crash frame fades away to show the
+   opening screen's own picture of it (#boot, intro.css) under the layer:
+   nearly the same picture, crossfaded while the camera's falling */
+.scene4.is-falling {
+  background: transparent;
+}
+.scene4.is-falling .scene4-bg {
+  opacity: 0;
+  transition: opacity 1.2s ease;
+}
+/* While the ground of the opening screen's pieces is up (src/scene4/drive/
+   finale.js): the opening screen under scene 4's layer, showing only its
+   background and the copies of its pieces (.floor-layer) */
+#boot.is-floor {
+  z-index: 34;
+  opacity: 1;
+  visibility: visible;
+  transition: none;
+  pointer-events: none;
+  overflow: hidden;
+}
+#boot.is-floor > :not(.floor-layer) {
+  visibility: hidden;
+}
+.floor-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+}
+.floor-layer > * {
+  will-change: transform;
+}
+
+/* ---------- Free flight: the easter egg (src/freeflight/) ---------- */
+/* Ctrl + Option + Shift + Y. The switch fades out and two glass cockpit
+   screens take its place, in black bezels like the switch's: a primary
+   flight display and an engine display. The lever stays to their left as
+   a plain thrust lever. */
+.dash[data-mode='free'] {
+  --scr-h: calc(var(--h) * 0.84);
+  --pfd-w: min(calc(var(--scr-h) * 1.5), 42vw);
+  --eicas-w: min(calc(var(--scr-h) * 1.15), 30vw);
+  --scr-gap: clamp(10px, 1.6vw, 22px);
+  /* The lever lines up beside the screens, as it does beside the switch */
+  --row-w: calc(var(--pfd-w) + var(--eicas-w) + var(--scr-gap));
+}
+.dash[data-mode='free'] .dash-row {
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.3s, visibility 0.3s;
+}
+.dash[data-mode='free'] .throttle {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+}
+.ff-screens {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: flex;
+  gap: var(--scr-gap);
+  transform: translate(-50%, -50%);
+  animation: ff-in 0.5s ease-out both;
+}
+@keyframes ff-in {
+  from {
+    opacity: 0;
+  }
+}
+.ff-bezel {
+  box-sizing: border-box;
+  display: block;
+  height: var(--scr-h);
+  padding: calc(var(--h) * 0.03);
+  border-radius: calc(var(--h) * 0.05);
+  background: #1d1d1c;
+  box-shadow:
+    inset 0 0 0 2px #2c2c2a,
+    inset 0 2px 0 rgba(255, 255, 255, 0.06),
+    0 3px 0 rgba(0, 0, 0, 0.35);
+}
+.ff-bezel-pfd {
+  width: var(--pfd-w);
+}
+.ff-bezel-eicas {
+  width: var(--eicas-w);
+}
+.ff-screen {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 3px;
+  background: #0b0c0d;
+}
+
+/* The controls card, above the panel on the left; H shows and hides it */
+.ff-help {
+  position: absolute;
+  left: 16px;
+  bottom: calc(100% + 14px);
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: rgba(42, 36, 22, 0.82);
+  color: #fbf8f1;
+  font-size: 12px;
+  line-height: 1.35;
+  opacity: 0;
+  transform: translateY(6px);
+  transition: opacity 0.4s, transform 0.4s;
+  pointer-events: none;
+}
+.ff-help.is-shown {
+  opacity: 1;
+  transform: none;
+}
+.ff-help-title {
+  margin: 0 0 8px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.ff-help dl {
+  display: grid;
+  grid-template-columns: max-content max-content;
+  gap: 2px 14px;
+  margin: 0;
+}
+.ff-help dt {
+  font-weight: 700;
+  white-space: nowrap;
+}
+.ff-help dd {
+  margin: 0;
+  opacity: 0.85;
+}
+.ff-help-note {
+  margin: 8px 0 0;
+  font-size: 11px;
+  opacity: 0.75;
+}
+@media (max-width: 760px) {
+  .ff-help {
+    left: auto;
+    right: 16px;
+  }
+}
+
+/* ---------- The taped photo (src/ui/TapedPhoto.jsx) ---------- */
+/* An old colour snapshot with a scalloped white border, held to the panel by
+   two strips of aged masking tape across its top corners. Everything is sized
+   from --pw, the print's width. <TapedPhoto> writes the fold every frame: the
+   front's clip-path, the flap's mirror transform and clip-path, and the two
+   shading bands along the crease. Front < tape < flap: folded over, the flap
+   lies on top of the tape. */
+.taped {
+  /* Small enough that, centred and tilted, it clears the strip's bottom edge */
+  --pw: calc(var(--h) * 0.66);
+  --tilt: 4deg;
+  --pen: #1e2849;
+  --lift: 0;
+  position: absolute;
+  z-index: 30;
+  /* left: set by <TapedPhoto>, centred on the right side; vertically centred */
+  right: auto;
+  top: calc((var(--h) - var(--pw) * 1.24) / 2);
+  width: var(--pw);
+  height: calc(var(--pw) * 1.24);
+  transform: rotate(var(--tilt));
+  touch-action: none;
+  cursor: grab;
+  outline: none;
+  transition: opacity 0.5s, visibility 0.5s;
+  -webkit-tap-highlight-color: transparent;
+}
+.taped[data-held] {
+  cursor: grabbing;
+}
+.taped:focus-visible {
+  outline: 2px solid var(--banana);
+  outline-offset: 5px;
+}
+.taped:not([data-shown]) {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+/* Narrower screens: taped over the dashboard's top edge on the right, its
+   bottom just over the panel; the Sound pill moves over to its left */
+.taped[data-spot='lip'] {
+  --pw: clamp(74px, 21vw, 104px);
+  left: auto;
+  right: 18px;
+  top: auto;
+  bottom: calc(100% - var(--pw) * 0.08);
+}
+.sound {
+  transition: right 0.4s;
+}
+.dash[data-photo='lip'] .sound {
+  right: calc(18px + clamp(74px, 21vw, 104px) + 16px);
+}
+/* ...which leaves no room for the switch's hint in the middle: it moves to the left edge */
+.dash[data-photo='lip'] .switch-hint {
+  left: 16px;
+  transform: translateY(6px);
+}
+.dash[data-photo='lip'] .switch-hint.is-shown {
+  transform: none;
+}
+
+.taped-under,
+.taped-lifted {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.taped-under {
+  filter: drop-shadow(0 1px 1.2px rgba(0, 0, 0, 0.35));
+}
+/* Lifted, the flap throws a softer, longer shadow */
+.taped-lifted {
+  filter: drop-shadow(1px 5px 5px rgba(0, 0, 0, 0.32));
+}
+.taped-front,
+.taped-flap {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  transform-origin: 0 0;
+  pointer-events: auto;
+}
+.taped-flap {
+  visibility: hidden;
+}
+
+.taped-paper {
+  position: absolute;
+  inset: 0;
+  -webkit-mask: var(--mask) 0 0 / 100% 100% no-repeat;
+  mask: var(--mask) 0 0 / 100% 100% no-repeat;
+  /* Old print paper: off-white, faintly mottled, browner toward the edges */
+  background:
+    radial-gradient(ellipse 75% 70% at 50% 48%, rgba(150, 115, 60, 0) 55%, rgba(150, 115, 60, 0.2) 100%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='90'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='2' seed='9' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.45 0 0 0 0 0.38 0 0 0 0 0.25 0.5 0 0 0 -0.16'/%3E%3C/filter%3E%3Crect width='90' height='90' filter='url(%23n)'/%3E%3C/svg%3E")
+      0 0 / 90px,
+    #f0e8d4;
+}
+.taped-paper img {
+  position: absolute;
+  left: 7%;
+  top: 5.65%;
+  width: 86%;
+  aspect-ratio: 320 / 373;
+  display: block;
+  pointer-events: none;
+  -webkit-user-drag: none;
+  /* The emulsion's edge: a hairline darker than the picture */
+  box-shadow: 0 0 0 0.5px rgba(60, 45, 25, 0.35);
+}
+/* Satin print surface: a faint sheen across it */
+.taped-front .taped-paper::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(118deg, rgba(255, 255, 255, 0) 38%, rgba(255, 252, 240, 0.12) 50%, rgba(255, 255, 255, 0) 62%);
+  pointer-events: none;
+}
+
+/* Pen: "me" on the bottom border, an arrow up to the face */
+.taped-ink {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: var(--pen);
+  stroke-width: 1.15;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.88;
+}
+.taped-me {
+  position: absolute;
+  left: 55%;
+  bottom: 0.5%;
+  font: 500 calc(var(--pw) * 0.16) / 1 'Caveat Note', cursive;
+  color: var(--pen);
+  opacity: 0.9;
+  transform: rotate(-7deg);
+}
+
+/* The back: plain photo paper with the note, written the right way up for
+   the photo folded over its top edge (so upside down as laid out here) */
+.taped-back {
+  background:
+    radial-gradient(ellipse 30% 22% at 28% 70%, rgba(170, 135, 70, 0.1), rgba(170, 135, 70, 0) 100%),
+    radial-gradient(ellipse 75% 70% at 50% 50%, rgba(150, 115, 60, 0) 50%, rgba(150, 115, 60, 0.22) 100%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='90'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.7' numOctaves='3' seed='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.45 0 0 0 0 0.38 0 0 0 0 0.25 0.6 0 0 0 -0.2'/%3E%3C/filter%3E%3Crect width='90' height='90' filter='url(%23n)'/%3E%3C/svg%3E")
+      0 0 / 90px,
+    #e9dfc6;
+}
+.taped-note {
+  position: absolute;
+  left: 4%;
+  right: 4%;
+  top: 24%;
+  height: 76%;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: calc(var(--pw) * 0.01);
+  font: 500 calc(var(--pw) * 0.15) / 1 'Caveat Note', cursive;
+  color: var(--pen);
+  white-space: nowrap;
+  transform: scaleY(-1) rotate(3deg);
+}
+.taped-note span {
+  opacity: 0.9;
+}
+.taped-note span:nth-child(2) {
+  margin-left: 10%;
+}
+
+/* Shading laid along the crease (placed and turned by <TapedPhoto>): on the
+   front, the flap's shadow; on the back, the curl, a dark crease then a
+   highlight where the bend catches the light */
+.taped-shade,
+.taped-curl {
+  position: absolute;
+  display: none;
+  transform-origin: 50% 0;
+  pointer-events: none;
+}
+.taped[data-lifted] .taped-shade,
+.taped[data-lifted] .taped-curl {
+  display: block;
+}
+.taped-shade {
+  height: calc(var(--pw) * 0.3);
+  background: linear-gradient(rgba(0, 0, 0, calc(0.16 + 0.14 * var(--lift))), rgba(0, 0, 0, 0));
+}
+.taped-curl {
+  height: calc(var(--pw) * 0.55);
+  background: linear-gradient(
+    rgba(70, 50, 25, 0.38) 0,
+    rgba(255, 251, 238, 0.5) 6%,
+    rgba(255, 251, 238, 0.12) 22%,
+    rgba(255, 251, 238, 0) 40%
+  );
+}
+
+/* Masking tape, yellowed with age: a little see-through, crepe wrinkles across
+   it, darker where the adhesive has crept out along the edges, torn ends
+   (the outlines come from <TapedPhoto>) */
+.tape {
+  position: absolute;
+  top: calc(var(--pw) * (0.07 - 0.085));
+  width: calc(var(--pw) * 0.56);
+  height: calc(var(--pw) * 0.17);
+  filter: drop-shadow(0 0.6px 0.8px rgba(0, 0, 0, 0.3));
+  pointer-events: none;
+}
+.tape-l {
+  left: calc(var(--pw) * (0.07 - 0.28));
+  transform: rotate(-45deg);
+}
+.tape-r {
+  left: calc(var(--pw) * (0.93 - 0.28));
+  transform: rotate(45deg);
+}
+.tape i {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background:
+    linear-gradient(rgba(130, 95, 40, 0.24), rgba(130, 95, 40, 0) 20%, rgba(130, 95, 40, 0) 80%, rgba(130, 95, 40, 0.24)),
+    linear-gradient(90deg, rgba(255, 250, 230, 0.18), rgba(255, 250, 230, 0) 30%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='40'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.5 0.03' numOctaves='3' seed='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.4 0 0 0 0 0.32 0 0 0 0 0.18 1 0 0 0 -0.38'/%3E%3C/filter%3E%3Crect width='120' height='40' filter='url(%23n)'/%3E%3C/svg%3E")
+      0 0 / 90px 100%,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='60'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.1' numOctaves='2' seed='6' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 0.97 0 0 0 0 0.88 0.7 0 0 0 -0.32'/%3E%3C/filter%3E%3Crect width='60' height='60' filter='url(%23n)'/%3E%3C/svg%3E")
+      0 0 / 60px,
+    rgba(226, 210, 165, 0.84);
 }

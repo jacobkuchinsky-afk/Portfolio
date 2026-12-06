@@ -1,6 +1,8 @@
 import { useEffect, useRef } from 'react'
 import { useFlight } from '../state/useFlight.js'
 import { assetUrl } from '../boot/assets.js'
+import { sim } from '../flight/sim.js'
+import { crashView } from '../scene/CameraRig.jsx'
 
 // An enemy from Constellar, about a second after its card: flat pixel art
 // laid over the 3D world, like Galaga's. It flies in from off the right edge,
@@ -9,14 +11,22 @@ import { assetUrl } from '../boot/assets.js'
 // to the screen, not the world, scaled up in whole pixels (about a tenth of
 // the screen wide) and moves on its own pixel grid, so it stays crisp and
 // steps like the game.
+//
+// The red button makes it fire (it kicks back as it does: see <Bullet>), and
+// when the camera dives after the falling plane it's left behind in space,
+// sliding up off the top of the screen.
 
 const SRC = '/images/enemy.webp' // already turned to face left
 const SPRITE_W = 52
 const SPRITE_H = 60
-const SHOWN = new Set(['enemy', 'fire', 'done'])
+const SHOWN = new Set(['enemy', 'fire', 'shot', 'hit', 'fall'])
 const ENTRY = 1.1 // seconds to fly in
 const CROSSING = 1.7 // seconds from top to bottom
 const MARGIN = 0.03 // of the screen's width, off the right edge
+const RECOIL = 0.1 // seconds it's knocked back for when it fires
+
+// Where it is on screen this frame, for the bullet to come out of its nose
+export const enemyView = { muzzle: { x: 0, y: 0 }, scale: 1 }
 
 // How wide it is on a screen this wide, in CSS pixels: about a tenth, in whole sprite pixels
 export const enemyWidth = (screenWidth) => SPRITE_W * Math.max(1, Math.round((screenWidth * 0.1) / SPRITE_W))
@@ -64,8 +74,18 @@ export function Enemy() {
       const d = (1.5 * travel + t * speed) % (2 * travel) // 0 → travel heading down, travel → 2·travel heading up
       const y = pad + (d < travel ? d : 2 * travel - d)
 
+      // Firing knocks it back two pixels; the camera diving leaves it behind
+      const fired = sim.shotAt === null ? -1 : sim.clock - sim.shotAt
+      const kick = fired >= 0 && fired < RECOIL ? 2 * scale : 0
+      const lift = crashView.lift * (y + h + pad)
+
       // On its own pixel grid
-      el.style.transform = `translate3d(${Math.round(x / scale) * scale}px, ${Math.round(y / scale) * scale}px, 0)`
+      const px = Math.round((x + kick) / scale) * scale
+      const py = Math.round((y - lift) / scale) * scale
+      el.style.transform = `translate3d(${px}px, ${py}px, 0)`
+      enemyView.scale = scale
+      enemyView.muzzle.x = px + scale
+      enemyView.muzzle.y = py + Math.round(SPRITE_H / 2) * scale
       raf = requestAnimationFrame(frame)
     }
     raf = requestAnimationFrame(frame)

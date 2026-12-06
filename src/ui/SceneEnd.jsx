@@ -1,18 +1,18 @@
 import { useFlight } from '../state/useFlight.js'
-import { resetSim } from '../flight/sim.js'
+import { crashOnly, skipToCrash } from '../flight/skipToCrash.js'
+import { scene4Only, scene5Only, skipToScene4 } from '../scene4/skipToScene4.js'
 
-// Placeholder until scene 4 exists
+// For working on a scene: with ?scene=crash or ?scene=4, a button in the top
+// left once Babo's driving, to watch it again. (The full flight has no end
+// yet: scene 4 carries on from Babo's drive.)
 export function SceneEnd() {
   const phase = useFlight((s) => s.phase)
-  const replay = () => {
-    resetSim()
-    useFlight.getState().replay()
-  }
+  if (!crashOnly && !scene4Only) return null
+  const shown = phase === 'drive'
   return (
-    <div className={`scene-end${phase === 'done' ? ' is-shown' : ''}`} aria-hidden={phase !== 'done'}>
-      <p>Scene 4 · coming soon</p>
-      <button onClick={replay} tabIndex={phase === 'done' ? 0 : -1}>
-        Replay takeoff
+    <div className={`scene-end${shown ? ' is-shown' : ''}`} aria-hidden={!shown}>
+      <button onClick={crashOnly ? skipToCrash : skipToScene4} tabIndex={shown ? 0 : -1}>
+        {crashOnly ? 'Watch the crash again' : scene5Only ? 'Watch scene 5 again' : 'Watch scene 4 again'}
       </button>
     </div>
   )

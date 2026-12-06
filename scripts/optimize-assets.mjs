@@ -2,6 +2,7 @@
 // loads from public/. Rerun whenever a model or texture changes:
 //
 //   npm run optimize:assets
+//   ONLY=babo-story npm run optimize:assets   (just the files whose path has that in it)
 //
 // Models: textures to WebP (each map sized to how large it shows on screen),
 // geometry Draco-compressed. Draco rather than meshopt because meshopt's
@@ -36,7 +37,8 @@ const MODELS = [
   },
 ]
 
-// `size` resizes to that many pixels square; omit to keep the original size
+// `size` resizes to that many pixels square, `width` to that width (keeping
+// its shape); omit both to keep the original size
 const TEXTURES = [
   { src: 'assets-src/textures/asphalt/asphalt_track_diff_1k.jpg', out: 'public/textures/asphalt/asphalt_diff.webp', quality: 80 },
   { src: 'assets-src/textures/asphalt/asphalt_track_nor_gl_1k.jpg', out: 'public/textures/asphalt/asphalt_normal.webp', quality: 88 },
@@ -50,7 +52,16 @@ const TEXTURES = [
   // The enemy from Constellar: turned to face left, and its soft (resampled)
   // edges made solid so it scales up as crisp pixels
   { src: 'assets-src/images/enemy.png', out: 'public/images/enemy.webp', lossless: true, rotate: 90, hardAlpha: true },
+  // Scene 4: Babo's story, set into the ground (src/content/babo.js). The
+  // photo shows at up to ~240 CSS px wide; the map is a dashboard screenshot,
+  // so lossless, at its own size
+  { src: 'assets-src/images/babo-story/wiring.jpg', out: 'public/images/babo-story/wiring.webp', quality: 80, width: 520 },
+  { src: 'assets-src/images/babo-story/map.png', out: 'public/images/babo-story/map.webp', lossless: true },
+  { src: 'assets-src/images/babo-story/broken-wire.jpg', out: 'public/images/babo-story/broken-wire.webp', quality: 80, width: 520 },
+  // A route-planning view of the whole first floor (Jacob's call to show it)
+  { src: 'assets-src/images/babo-story/plan.png', out: 'public/images/babo-story/plan.webp', lossless: true },
 ]
+const ONLY = process.env.ONLY
 
 // three.js's Draco decoder, served from our own site instead of Google's CDN
 const DRACO_FILES = ['draco_decoder.wasm', 'draco_wasm_wrapper.js']
@@ -63,6 +74,7 @@ const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies(
 })
 
 for (const model of MODELS) {
+  if (ONLY && !model.src.includes(ONLY)) continue
   const doc = await io.read(model.src)
   await doc.transform(dedup(), prune({ keepAttributes: !!model.keepAttributes }))
   for (const [pattern, size] of model.textures) {
@@ -88,6 +100,8 @@ for (const model of MODELS) {
 }
 
 for (const t of TEXTURES) {
+  if (ONLY && !t.src.includes(ONLY)) continue
+  fs.mkdirSync(path.dirname(t.out), { recursive: true })
   let image = sharp(t.src)
   if (t.hardAlpha) {
     const { data, info } = await image.ensureAlpha().raw().toBuffer({ resolveWithObject: true })
@@ -96,9 +110,12 @@ for (const t of TEXTURES) {
   }
   if (t.rotate) image.rotate(t.rotate)
   if (t.size) image.resize(t.size, t.size)
+  if (t.width) image.resize({ width: t.width })
   await image.webp(t.lossless ? { lossless: true, effort: 6 } : { quality: t.quality }).toFile(t.out)
   console.log(`${t.src} (${kb(fs.statSync(t.src).size)}) → ${t.out} (${kb(fs.statSync(t.out).size)})`)
 }
+
+if (ONLY) process.exit(0)
 
 const dracoSrc = 'node_modules/three/examples/jsm/libs/draco/gltf'
 fs.mkdirSync('public/draco', { recursive: true })

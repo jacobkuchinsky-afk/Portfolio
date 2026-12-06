@@ -25,6 +25,8 @@
         --ink-dark: #2a2416;
         --muted: #8a8270;
         --paper: #fffcf3;
+        /* The plane's paint, flat: what scene 4 ends on, and the site opens on */
+        --nose: #e7c65e;
         --stub-w: 236px;
         --notch: 15px;
       }
@@ -34,22 +36,20 @@
         height: 100%;
       }
       body {
-        /* A rough dusk sky and meadow, blurred behind the ticket until the 3D scene draws */
-        background: linear-gradient(180deg, #8ea2d4 0%, #d9b7c0 38%, #f4c48f 58%, #3f5a26 58.2%, #2f4520 84%, #22272d 84%);
+        background: var(--nose);
         font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
         -webkit-font-smoothing: antialiased;
       }
       .preflight {
         position: fixed;
         inset: 0;
-        z-index: 10;
+        z-index: 100; /* over everything in the app, scene 4's layer included */
         display: flex;
         padding: 20px 16px;
         box-sizing: border-box;
         overflow-y: auto; /* short phones: scroll instead of clipping the ticket */
-        background: radial-gradient(ellipse at 50% 45%, rgba(28, 24, 18, 0.2), rgba(28, 24, 18, 0.55));
-        backdrop-filter: blur(6px);
-        -webkit-backdrop-filter: blur(6px);
+        /* Flat paint yellow, nothing behind it: the opening (src/intro/) plays on this */
+        background: var(--nose);
         transition: opacity 0.7s ease, visibility 0.7s;
       }
       .preflight.is-gone {

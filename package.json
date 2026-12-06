@@ -8,7 +8,10 @@
     "build": "vite build",
     "preview": "vite preview",
     "preview:slow": "node scripts/serve-throttled.mjs",
-    "optimize:assets": "node scripts/optimize-assets.mjs"
+    "optimize:assets": "node scripts/optimize-assets.mjs",
+    "cut:babo": "node scripts/cut-babo.mjs",
+    "intro:glyphs": "python3 scripts/intro/glyphs.py",
+    "bake:intro": "node scripts/intro/bake.mjs"
   },
   "dependencies": {
     "@react-three/drei": "^10.7.9",
@@ -27,6 +30,7 @@
     "@gltf-transform/functions": "^4.5.1",
     "@vitejs/plugin-react": "^5.2.0",
     "draco3dgltf": "^1.5.9",
+    "planck": "^1.5.1",
     "sharp": "^0.35.5",
     "vite": "^7.3.7"
   }

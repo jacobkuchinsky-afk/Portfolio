@@ -41,9 +41,12 @@ export function GameCard3D() {
   useFrame(({ camera, size }, rawDt) => {
     const dt = Math.min(rawDt, 1 / 20)
     if (!shown) {
-      placed.current = null
-      material.opacity = 0
-      slab.current.visible = false
+      // Fades out with its face, where it was
+      material.opacity = Math.max(0, material.opacity - dt / FADE_TIME)
+      if (material.opacity === 0) {
+        placed.current = null
+        slab.current.visible = false
+      }
       return
     }
     // (Placed again if the window's resized)

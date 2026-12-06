@@ -48,11 +48,16 @@ const turn = new THREE.Matrix4()
 
 // Model space → world for a given pose: the same transform the groups in
 // <Plane> build, for placing things around a pose the plane isn't in yet.
-export function planePose(out, x, y, pitch, roll) {
-  out.makeRotationZ(pitch).setPosition(x, y, 0)
+// (Yaw and z only ever change as it skids to a stop on the runway.)
+export function planePose(out, x, y, pitch, roll, yaw = 0, z = 0) {
+  out.makeRotationY(yaw).multiply(turn.makeRotationZ(pitch)).setPosition(x, y, z)
   out.multiply(toAxis).multiply(turn.makeRotationX(roll)).multiply(fromAxis)
   return out
 }
+
+// Where the enemy's shot hits, in model space: the outside of the nacelle of
+// the wing engine nearest the camera
+export const ENGINE_HIT = new THREE.Vector3(8, 2.7, 9.6)
 
 // Roughly the middle of the plane in model space: what the camera, focus and blur aim at
 const CENTER = new THREE.Vector3(2, ROLL_AXIS_Y, 0)
@@ -60,31 +65,38 @@ const centerPose = new THREE.Matrix4()
 
 // Where the middle of the plane is right now, in world space
 export function planeCenter(out) {
-  return out.copy(CENTER).applyMatrix4(planePose(centerPose, sim.x, sim.y, sim.pitch, sim.roll))
+  return out.copy(CENTER).applyMatrix4(planePose(centerPose, sim.x, sim.y, sim.pitch, sim.roll, sim.yaw, sim.z))
 }
 
 export function Plane() {
   const modelUrl = useFlight((s) => s.modelUrl)
+  const smearRef = useRef()
   const ref = useRef()
   const rollRef = useRef()
 
   useFrame(() => {
-    ref.current.position.set(sim.x, sim.y, 0)
-    ref.current.rotation.z = sim.pitch // pitches about the main gear, like a real rotation
+    // The cartoon drop's smear: stretched up and down, hanging from smearY
+    smearRef.current.scale.y = sim.smear
+    smearRef.current.position.y = sim.smearY * (1 - sim.smear)
+    ref.current.position.set(sim.x, sim.y, sim.z)
+    // Pitches about the main gear, like a real rotation; yaws only as it skids
+    ref.current.rotation.set(0, sim.yaw, sim.pitch)
     rollRef.current.rotation.x = sim.roll // negative = right wing up, belly toward the camera
   })
 
   return (
-    <group ref={ref}>
-      <group ref={rollRef} position-y={ROLL_AXIS_Y}>
-        <group position-y={-ROLL_AXIS_Y}>
-          {modelUrl ? (
-            <FallbackToStandIn>
-              <GltfTrijet url={modelUrl} />
-            </FallbackToStandIn>
-          ) : (
-            <StandInTrijet />
-          )}
+    <group ref={smearRef}>
+      <group ref={ref}>
+        <group ref={rollRef} position-y={ROLL_AXIS_Y}>
+          <group position-y={-ROLL_AXIS_Y}>
+            {modelUrl ? (
+              <FallbackToStandIn>
+                <GltfTrijet url={modelUrl} />
+              </FallbackToStandIn>
+            ) : (
+              <StandInTrijet />
+            )}
+          </group>
         </group>
       </group>
     </group>

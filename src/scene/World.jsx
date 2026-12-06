@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import { Environment, useTexture } from '@react-three/drei'
 import * as THREE from 'three'
-import { sim } from '../flight/sim.js'
+import { sim, crashTime, HANG_TIME, FALL_TIME } from '../flight/sim.js'
 import { Grass } from './Grass.jsx'
 import { assetUrl } from '../boot/assets.js'
 import { loadLog } from '../boot/loadLog.js'
@@ -10,6 +10,9 @@ import { SUN_DIR, SUN_COLOR, FILL_DIR } from './sun.js'
 import { NOISE } from './painted.js'
 import { Instanced } from './Instanced.jsx'
 import { Airport, Trees } from './Airfield.jsx'
+import { crashView } from './CameraRig.jsx'
+import { useFlight } from '../state/useFlight.js'
+import { Terrain } from '../freeflight/Terrain.jsx'
 
 // The plane is the only realistic (PBR) thing up close; the background is
 // stylized. The sun sits low in the shot behind the plane, so the paint
@@ -191,8 +194,8 @@ function Sun() {
   const ref = useRef()
   useFrame(() => {
     const light = ref.current
-    light.position.set(sim.x + SUN_DIR.x * 200, sim.y + SUN_DIR.y * 200, SUN_DIR.z * 200)
-    light.target.position.set(sim.x, sim.y, 0)
+    light.position.set(sim.x + SUN_DIR.x * 200, sim.y + SUN_DIR.y * 200, sim.z + SUN_DIR.z * 200)
+    light.target.position.set(sim.x, sim.y, sim.z)
     light.target.updateMatrixWorld()
     // Above the air the sunset's gone: plain white sunlight
     light.color.lerpColors(SUN_TINT, SPACE_SUN, smooth(sim.space))
@@ -223,24 +226,58 @@ function Fill() {
   const ref = useRef()
   useFrame(() => {
     const light = ref.current
-    light.position.set(sim.x + FILL_DIR.x * 100, sim.y + FILL_DIR.y * 100, FILL_DIR.z * 100)
-    light.target.position.set(sim.x, sim.y, 0)
+    light.position.set(sim.x + FILL_DIR.x * 100, sim.y + FILL_DIR.y * 100, sim.z + FILL_DIR.z * 100)
+    light.target.position.set(sim.x, sim.y, sim.z)
     light.target.updateMatrixWorld()
     light.intensity = 2.2 * (1 - 0.45 * smooth(sim.space))
   })
   return <directionalLight ref={ref} intensity={2.2} color="#fff2e0" />
 }
 
+// The crash's last close-up: as the nose comes right up to the runway
+// camera, it's lit from the camera's side, so the paint shows its own bright
+// yellow rather than the shadowed side of a sunset. From above and to the
+// left of the lens, so its shine lands off the frame, not in the middle of it
+const CLOSE_UP_LIGHT = 2.6
+const CLOSE_UP_ABOVE = 0.75 // how far up, and left, of the lens the light comes from (per metre ahead)
+const CLOSE_UP_LEFT = 0.45
+const ahead = new THREE.Vector3()
+const right = new THREE.Vector3()
+
+function CloseUpLight() {
+  const ref = useRef()
+  useFrame(({ camera }) => {
+    const light = ref.current
+    light.intensity = CLOSE_UP_LIGHT * crashView.closeUp
+    camera.getWorldDirection(ahead)
+    right.setFromMatrixColumn(camera.matrixWorld, 0)
+    light.target.position.copy(camera.position).add(ahead)
+    light.position.copy(camera.position).addScaledVector(right, -CLOSE_UP_LEFT)
+    light.position.y += CLOSE_UP_ABOVE
+    light.target.updateMatrixWorld()
+  })
+  return <directionalLight ref={ref} intensity={0} color="#fff3df" />
+}
+
 // Climbing into space: the fog thins out, and there's less sky light and
 // less sky in the reflections
 function Atmosphere({ hemi }) {
   const scene = useThree((s) => s.scene)
-  useFrame(() => {
+  useFrame(({ camera }) => {
     const s = smooth(sim.space)
     if (scene.fog) {
       scene.fog.color.set(FOG_COLOR).lerp(SPACE_FOG, s)
       scene.fog.near = 320 + 4000 * s
       scene.fog.far = 3200 + 40000 * s
+      // Falling back from space, the ground far below is lost in sunlit haze,
+      // coming clear as the camera dives down to it
+      const k = crashTime() - HANG_TIME
+      if (k > 0 && k < FALL_TIME) {
+        const haze = Math.min(1, Math.max(0, (camera.position.y - 150) / 1200))
+        scene.fog.color.set(FOG_COLOR)
+        scene.fog.near = 320 - 200 * haze
+        scene.fog.far = 3200 - 1700 * haze
+      }
     }
     scene.environmentIntensity = 1 - 0.55 * s
     if (hemi.current) hemi.current.intensity = 0.55 * (1 - 0.6 * s)
@@ -256,6 +293,7 @@ export function Lighting() {
       <Atmosphere hemi={hemi} />
       <Sun />
       <Fill />
+      <CloseUpLight />
       {/* What the plane's paint and metal reflect: the same sky, sun and ground
           you see, rendered once into a cube map. */}
       <Environment resolution={512} frames={1}>
@@ -273,19 +311,14 @@ export function Lighting() {
   )
 }
 
+// Dark soil under the grass field so gaps between blades read as depth (the
+// rest of the ground is the terrain)
 function Ground() {
-  const far = useMemo(() => toon({ color: '#86a24f' }), [])
   const near = useMemo(() => toon({ color: '#3f5a26' }), [])
   return (
-    <>
-      <mesh rotation-x={-Math.PI / 2} position={[1000, 0, -2000]} material={far} receiveShadow>
-        <planeGeometry args={[14000, 8000]} />
-      </mesh>
-      {/* Dark soil under the grass field so gaps between blades read as depth */}
-      <mesh rotation-x={-Math.PI / 2} position={[1000, 0.01, 122.5]} material={near} receiveShadow>
-        <planeGeometry args={[14000, 200]} />
-      </mesh>
-    </>
+    <mesh rotation-x={-Math.PI / 2} position={[1000, 0.01, 122.5]} material={near} receiveShadow>
+      <planeGeometry args={[14000, 200]} />
+    </mesh>
   )
 }
 
@@ -345,102 +378,25 @@ function Runway() {
   )
 }
 
-function hillGeometry(seed, base, amp) {
-  const shape = new THREE.Shape()
-  shape.moveTo(-3600, -40)
-  for (let x = -3600; x <= 6600; x += 40) {
-    const n = 0.55 * Math.sin(x * 0.0021 + seed) + 0.3 * Math.sin(x * 0.0057 + seed * 2.1) + 0.15 * Math.sin(x * 0.013 + seed * 3.7)
-    shape.lineTo(x, Math.max(5, base + amp * n))
-  }
-  shape.lineTo(6600, -40)
-  shape.closePath()
-  return new THREE.ShapeGeometry(shape)
-}
-
-const HILL_VERTEX = /* glsl */ `
-  varying vec3 vPos;
-  void main() {
-    vPos = position;
-    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-  }
-`
-const HILL_FRAGMENT = /* glsl */ `
-  uniform vec3 uColor;
-  uniform vec3 uShade;
-  uniform vec3 uLit;
-  uniform vec3 uHaze;
-  uniform float uHeight;
-  uniform float uScale;
-  varying vec3 vPos;
-  ${NOISE}
-  void main() {
-    vec3 p = vec3(vPos.xy * uScale, uScale * 37.0);
-    // Patches of field, scrub and shadow
-    float patches = fbm(p * vec3(1.0, 2.2, 1.0));
-    vec3 col = mix(uShade, uColor, smoothstep(0.3, 0.62, patches));
-    // Slopes facing the sun (it's off to the left) catch light near the ridge
-    float ridge = smoothstep(0.55, 1.0, vPos.y / uHeight);
-    float facing = smoothstep(0.45, 0.7, fbm(p * 0.5 + 3.0));
-    col = mix(col, uLit, ridge * facing * 0.6);
-    // Low haze pooling in the valleys
-    col = mix(col, uHaze, (1.0 - smoothstep(0.0, uHeight * 0.6, vPos.y)) * 0.45);
-    gl_FragColor = vec4(col, 1.0);
-    #include <colorspace_fragment>
-  }
-`
-
-function hillMaterial({ color, shade, lit, haze, height, scale }) {
-  return new THREE.ShaderMaterial({
-    vertexShader: HILL_VERTEX,
-    fragmentShader: HILL_FRAGMENT,
-    uniforms: {
-      uColor: { value: new THREE.Color(color) },
-      uShade: { value: new THREE.Color(shade) },
-      uLit: { value: new THREE.Color(lit) },
-      uHaze: { value: new THREE.Color(haze) },
-      uHeight: { value: height },
-      uScale: { value: scale },
-    },
-  })
-}
-
-// Painted layers, like a stage backdrop, hazier the farther back
-function Hills() {
-  const layers = useMemo(
-    () => [
-      {
-        z: -2300,
-        g: hillGeometry(4.2, 160, 140),
-        m: hillMaterial({ color: '#d2b9b8', shade: '#b9a2b4', lit: '#f1cdb6', haze: '#f2c9b0', height: 300, scale: 0.006 }),
-      },
-      {
-        z: -1350,
-        g: hillGeometry(1.7, 85, 70),
-        m: hillMaterial({ color: '#b4ae8e', shade: '#8f8b7e', lit: '#e3c99a', haze: '#ecc6a6', height: 155, scale: 0.01 }),
-      },
-      {
-        z: -720,
-        g: hillGeometry(0.4, 34, 28),
-        m: hillMaterial({ color: '#7f9758', shade: '#5b7247', lit: '#b9b56a', haze: '#c9b98f', height: 62, scale: 0.02 }),
-      },
-    ],
-    [],
-  )
-  return layers.map((l) => <mesh key={l.z} geometry={l.g} material={l.m} position={[0, 0, l.z]} />)
-}
-
 export function World() {
+  // The ground out to the horizon, mountains and all, is the free-flight
+  // terrain (src/freeflight/Terrain.jsx), in the cutscene too: hazing over
+  // much farther than the rest of the world, so the ranges show behind the
+  // runway. In free flight (the easter egg) the soil strip and the meadow
+  // that follows the camera go, and the terrain takes over the scene's haze
+  const free = useFlight((s) => s.phase === 'free')
   return (
     <>
       <fog attach="fog" args={[FOG_COLOR, 320, 3200]} />
       <SkyDome />
       <Lighting />
-      <Ground />
+      {/* After <Lighting>, so its atmosphere has set the fog for this frame */}
+      <Terrain cutscene={!free} />
+      {!free && <Ground />}
       <Runway />
-      <Grass />
+      {!free && <Grass />}
       <Trees />
       <Airport />
-      <Hills />
     </>
   )
 }

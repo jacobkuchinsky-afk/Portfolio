@@ -1,8 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { useFlight } from '../state/useFlight.js'
+import { useFlight, SCENE_4 } from '../state/useFlight.js'
 import { engineAudio } from '../audio/engineAudio.js'
 
-// The big red button: fades in on the dashboard, right of the switches
+// The big red button: fades in on the dashboard, right of the switch
 // (mirroring the lever on the left), once the enemy has flown in. A domed
 // cap sitting in a hole in a black bezel, seen head on, and spring-loaded
 // like a real one: pressed, it travels into the hole (shrinking a little as
@@ -10,10 +10,12 @@ import { engineAudio } from '../audio/engineAudio.js'
 // edge) and registers with a thunk at the bottom; let go, it springs back
 // out, overshooting a touch, with a clack.
 //
-// Narrow screens have no room beside the switches, so there the switches
-// ease smaller and slide left to make room as it appears.
+// Narrow screens have no room beside the switch, so there the switch
+// eases smaller and slides left to make room as it appears.
 
 const TRAVEL_MS = 70 // in, before it registers
+// It stays, pressed, for the rest of the scene, and drops away with the dashboard
+const PRESSED = new Set(['shot', 'hit', 'fall', 'landing', ...SCENE_4])
 const NARROW = 760 // px: matches the CSS
 const GAP = 16
 
@@ -22,7 +24,7 @@ const touch = typeof window !== 'undefined' && window.matchMedia('(hover: none) 
 export function RedButton() {
   const phase = useFlight((s) => s.phase)
   const armed = phase === 'fire'
-  const shown = armed || phase === 'done'
+  const shown = armed || PRESSED.has(phase)
   const root = useRef(null)
   const timer = useRef(0)
   const isDown = useRef(false) // pointerup and lostpointercapture both fire: act once
@@ -39,7 +41,7 @@ export function RedButton() {
         el.style.left = ''
         return
       }
-      // [switches][gap][button], centred together, the switches scaled to fit
+      // [switch][gap][button], centred together, the switch scaled to fit
       const W = dash.clientWidth
       const R = row.offsetWidth
       const B = el.offsetWidth

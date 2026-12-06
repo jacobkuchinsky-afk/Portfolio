@@ -1,6 +1,7 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import { steamResponse } from './api/_steam.js'
+import { introInline } from './scripts/intro/inline.mjs'
 
 // In dev there's no host to run api/, so the dev server answers /api/steam itself
 const steamApi = {
@@ -16,5 +17,5 @@ const steamApi = {
 }
 
 export default defineConfig({
-  plugins: [react(), steamApi],
+  plugins: [react(), steamApi, introInline()],
 })

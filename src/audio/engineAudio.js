@@ -7,6 +7,8 @@ let ctx = null
 let master = null
 let noise = null
 const engines = {}
+let wind = null // the fall: air rushing back
+let grind = null // the skid: metal on runway
 
 function makeNoiseBuffer(context) {
   const length = context.sampleRate * 4
@@ -93,9 +95,22 @@ export const engineAudio = {
       voice.rumbleFilter.frequency.setTargetAtTime((110 + 900 * n1 + 300 * roar) * pitch, t, 0.08)
       voice.rumbleGain.gain.setTargetAtTime(started ? (0.06 + 0.45 * n1 * n1 + 0.15 * roar) * level : 0, t, 0.1)
     }
+
+    // Diving back into the air, the wind comes up; it cuts with the cut to the runway
+    if (sim.rush > 0 || wind) {
+      wind ??= hiss('bandpass', 500, 0.6)
+      wind.filter.frequency.setTargetAtTime(400 + 1400 * sim.rush, t, 0.1)
+      wind.gain.gain.setTargetAtTime(0.55 * sim.rush, t, sim.rush > 0 ? 0.12 : 0.02)
+    }
+    // Grinding down the runway on its engines, dying away as it slows
+    if (sim.scrape > 0 || grind) {
+      grind ??= hiss('bandpass', 2600, 1.4)
+      grind.filter.frequency.setTargetAtTime(1200 + 1800 * sim.scrape, t, 0.08)
+      grind.gain.gain.setTargetAtTime(0.5 * sim.scrape * (0.8 + 0.2 * Math.random()), t, 0.05)
+    }
   },
 
-  // A short mechanical "clack" for the toggle switches
+  // A short mechanical "clack" for the toggle switch
   click() {
     if (!ctx) return
     const t = ctx.currentTime
@@ -139,6 +154,61 @@ export const engineAudio = {
     burst({ hp: 0, lp: 900, level: 1.2, length: 0.9, thump: [120, 32], thumpLevel: 0.9 })
   },
 
+  // The enemy fires: an 8-bit "pew", a square wave stepping down in pitch like an old sound chip
+  pew() {
+    if (!ctx) return
+    const t = ctx.currentTime
+    const osc = ctx.createOscillator()
+    osc.type = 'square'
+    for (let i = 0; i < 10; i++) osc.frequency.setValueAtTime(1300 * Math.pow(0.8, i), t + i * 0.018)
+    const g = ctx.createGain()
+    g.gain.setValueAtTime(0.16, t)
+    g.gain.setValueAtTime(0.001, t + 0.19)
+    osc.connect(g).connect(master)
+    osc.start(t)
+    osc.stop(t + 0.2)
+  },
+
+  // It hits: a chip-tune crunch, and a real bang as the engine goes up
+  hit() {
+    if (!ctx) return
+    const t = ctx.currentTime
+    const osc = ctx.createOscillator()
+    osc.type = 'square'
+    for (let i = 0; i < 12; i++) osc.frequency.setValueAtTime(220 * Math.pow(0.85, i) * (i % 2 ? 1.5 : 1), t + i * 0.022)
+    const g = ctx.createGain()
+    g.gain.setValueAtTime(0.14, t)
+    g.gain.setValueAtTime(0.001, t + 0.26)
+    osc.connect(g).connect(master)
+    osc.start(t)
+    osc.stop(t + 0.27)
+    burst({ hp: 0, lp: 1800, level: 1.1, length: 0.8, thump: [130, 30], thumpLevel: 0.9 })
+  },
+
+  // It drops: a quick whoosh, sweeping down
+  zip() {
+    if (!ctx) return
+    const t = ctx.currentTime
+    const src = ctx.createBufferSource()
+    src.buffer = noise
+    const band = ctx.createBiquadFilter()
+    band.type = 'bandpass'
+    band.Q.value = 1.2
+    band.frequency.setValueAtTime(2800, t)
+    band.frequency.exponentialRampToValueAtTime(220, t + 0.35)
+    const g = ctx.createGain()
+    g.gain.setValueAtTime(1.4, t)
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.4)
+    src.connect(band).connect(g).connect(master)
+    src.start(t, Math.random() * 3, 0.45)
+  },
+
+  // Belly first onto the runway
+  touchdown() {
+    if (!ctx) return
+    burst({ hp: 0, lp: 1000, level: 1.3, length: 0.9, thump: [95, 24], thumpLevel: 1 })
+  },
+
   // A dying engine's cough: a muffled bang and a splutter of noise
   cough(strength = 1) {
     if (!ctx) return
@@ -149,6 +219,22 @@ export const engineAudio = {
     if (!ctx) return
     master.gain.setTargetAtTime(muted ? 0 : 0.8, ctx.currentTime, 0.15)
   },
+}
+
+// A steady noise through one filter, silent until it's turned up
+function hiss(type, frequency, q) {
+  const src = ctx.createBufferSource()
+  src.buffer = noise
+  src.loop = true
+  const filter = ctx.createBiquadFilter()
+  filter.type = type
+  filter.frequency.value = frequency
+  filter.Q.value = q
+  const gain = ctx.createGain()
+  gain.gain.value = 0
+  src.connect(filter).connect(gain).connect(master)
+  src.start()
+  return { filter, gain }
 }
 
 // A noise burst through a band of filters, with a falling low thump under it
