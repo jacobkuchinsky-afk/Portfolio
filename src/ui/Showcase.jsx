@@ -3,7 +3,7 @@ import { useFlight } from '../state/useFlight.js'
 import { SHOWCASE } from '../content/portfolio.js'
 
 // Scene 2's two portfolio cards, either side of the banked plane's raised
-// wing; the throttle in the dashboard takes it on from there. <ShowcaseAnchor>
+// wing; the lever clipped to the screen's edge takes it on from there. <ShowcaseAnchor>
 // (inside the canvas) positions the cards and cuts their inner sides along
 // the wing every frame, writing straight to these elements.
 export const showcaseLayout = { el: null, cards: [] }

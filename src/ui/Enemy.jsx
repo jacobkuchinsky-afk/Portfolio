@@ -6,8 +6,9 @@ import { crashView } from '../scene/CameraRig.jsx'
 
 // An enemy from Constellar, about a second after its card: flat pixel art
 // laid over the 3D world, like Galaga's. It flies in from off the right edge,
-// then patrols the right side, bouncing straight up and down between the top
-// of the screen and the top of the dashboard at a steady speed. It's fixed
+// then patrols the right side, bouncing straight up and down at a steady
+// speed between the sound pill in the top corner and the red button's clip
+// low on the right edge (see <Controls>). It's fixed
 // to the screen, not the world, scaled up in whole pixels (about a tenth of
 // the screen wide) and moves on its own pixel grid, so it stays crisp and
 // steps like the game.
@@ -69,10 +70,14 @@ export function Enemy() {
       // Up and down at a steady speed, turning sharply at each end. It
       // starts in the middle, heading up
       const pad = Math.max(8, H * 0.03)
-      const travel = Math.max(1, H - h - 2 * pad)
+      const red = document.querySelector('.clip-red')
+      const sound = document.querySelector('.controls .sound')
+      const floor = red ? Math.min(H, red.offsetTop - pad) : H
+      const ceiling = sound ? sound.offsetTop + sound.offsetHeight : 0
+      const travel = Math.max(1, floor - ceiling - h - 2 * pad)
       const speed = (travel / CROSSING) * (reducedMotion ? 0.4 : 1)
       const d = (1.5 * travel + t * speed) % (2 * travel) // 0 → travel heading down, travel → 2·travel heading up
-      const y = pad + (d < travel ? d : 2 * travel - d)
+      const y = ceiling + pad + (d < travel ? d : 2 * travel - d)
 
       // Firing knocks it back two pixels; the camera diving leaves it behind
       const fired = sim.shotAt === null ? -1 : sim.clock - sim.shotAt

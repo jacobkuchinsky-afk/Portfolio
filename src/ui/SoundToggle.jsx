@@ -1,7 +1,7 @@
 import { useFlight } from '../state/useFlight.js'
 
-// The sound on/off pill. It rides above the dashboard in scenes 1–3 and
-// sits in the top-right corner of scene 4 once the dashboard has dropped away
+// The sound on/off pill, in the top-right corner. Scene 4's layer has its
+// own, exactly over the flight's
 export function SoundToggle({ className = '' }) {
   const muted = useFlight((s) => s.muted)
   const toggleMuted = useFlight((s) => s.toggleMuted)

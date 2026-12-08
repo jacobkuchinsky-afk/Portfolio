@@ -7,8 +7,9 @@ import { loadScene1 } from './boot/assets.js'
 import { bootScreen } from './boot/bootScreen.js'
 import { DOWNLOAD_SHARE, Warmup, startBuilding } from './boot/Warmup.jsx'
 import { Scene1 } from './scene/Scene1.jsx'
-import { Dashboard } from './ui/Dashboard.jsx'
+import { Controls } from './ui/Controls.jsx'
 import { Preflight } from './ui/Preflight.jsx'
+import { TapedPhoto } from './ui/TapedPhoto.jsx'
 import { SceneEnd } from './ui/SceneEnd.jsx'
 import { Showcase } from './ui/Showcase.jsx'
 import { Enemy } from './ui/Enemy.jsx'
@@ -71,9 +72,10 @@ export default function App() {
         <Enemy />
         <SceneEnd />
       </main>
-      <Dashboard />
+      <Controls />
       <Scene4 />
       <Preflight />
+      <TapedPhoto />
     </div>
   )
 }

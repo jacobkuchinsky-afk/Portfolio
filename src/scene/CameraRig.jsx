@@ -57,6 +57,7 @@ const CHASE = new THREE.Vector3(0, 10, 95) // where it catches up to: beside the
 const CHASE_FOV = { landscape: 48, portrait: 62 } // ...with a wider lens, so it's close enough to stay unpainted
 // The runway camera never moves: a long lens, so when the nose stops a
 // metre away it fills the frame
+const CLEAR_SWITCH = 0.06 // of the frame's width: how far the plane sits left of centre on the runway
 const RUNWAY_FOV = { landscape: 22, portrait: 32 }
 const CLOSE_UP_TIME = 0.9 // seconds before it stops the nose is lit up and the shading eased off (see crashView.closeUp)
 // Metres in front of the nose (once it's stopped) the runway camera stands,
@@ -73,8 +74,9 @@ export const boostView = { look: new THREE.Vector3() }
 // For the 2D overlays, the grass, the lights and the effects: where the
 // engine the enemy shoots is on screen (CSS pixels), how far the camera's
 // tipped down after the falling plane (0 → 1), whether it's the runway
-// camera, and how close the nose has come up to it (0 → 1)
-export const crashView = { engine: new THREE.Vector2(), lift: 0, runway: false, closeUp: 0 }
+// camera, how close the nose has come up to it (0 → 1), and how hard the
+// camera's shaking (metres at the look point) for the controls clipped to the screen
+export const crashView = { engine: new THREE.Vector2(), lift: 0, runway: false, closeUp: 0, rattle: 0 }
 
 // How far the boost camera sits from the plane, and how much of the world
 // it sees at the plane's distance (metres). `space` 0 → 1 widens it from the
@@ -170,7 +172,7 @@ export function CameraRig() {
 
   useFrame((state, rawDt) => {
     // In free flight the easter egg flies its own chase camera
-    if (sim.free) return
+    if (sim.free) return void (crashView.rattle = 0)
     const dt = Math.min(rawDt, 1 / 20)
     const cam = state.camera
     const aspect = state.size.width / state.size.height
@@ -207,8 +209,11 @@ export function CameraRig() {
     // eases ahead in frame as it speeds up. Once the camera is flying with
     // the plane, it eases back to centre.
     lag.current = damp(lag.current, sim.speed * 0.12 * (1 - f), 1.2, dt)
-    const tx = lerp(sim.x + (portrait ? 14 : 16) - lag.current, aim.x, b)
-    const lx = lerp(sim.x + (portrait ? 10 : 3) - lag.current, aim.x, b)
+    // On the ground, the plane sits a little left of centre, clear of the
+    // switch clipped to the screen's right edge (<Controls>)
+    const clear = (portrait ? 0 : frameWidth * CLEAR_SWITCH) * (1 - f)
+    const tx = lerp(sim.x + (portrait ? 14 : 16) + clear - lag.current, aim.x, b)
+    const lx = lerp(sim.x + (portrait ? 10 : 3) + clear - lag.current, aim.x, b)
 
     // Heights relative to the plane, so climbing never leaves the camera behind
     const groundCam = 3 + sim.y * 0.3 - sim.y
@@ -306,6 +311,7 @@ export function CameraRig() {
     const wx = Math.sin(st * 31) * 0.5 + Math.sin(st * 17.3 + 1) * 0.3 + Math.sin(st * 7.1 + 2) * 0.2
     const wy = Math.sin(st * 27 + 3) * 0.5 + Math.sin(st * 19.7) * 0.3 + Math.sin(st * 5.3 + 1) * 0.2
     const jx = wx * jolt
+    crashView.rattle = jolt + shake * 3
     const jy = wy * jolt
     cam.lookAt(look.current.x + Math.sin(t * 37) * shake + jx, look.current.y + Math.sin(t * 53 + 1) * shake + jy, look.current.z)
 

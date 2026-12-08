@@ -24,6 +24,8 @@ const BOB = { x: 0.5, y: 0.9, turn: 0.02 } // metres, metres, radians of gentle 
 const FADE_TIME = 0.9 // seconds, same as the face's CSS fade
 const TURN = { landscape: [0.2, -0.24], portrait: [0.26, 0] } // [x, y] radians: toward the camera, below and left
 
+const RED_GAP = 16 // px between the card and the red button's clip, portrait
+
 export function GameCard3D() {
   const phase = useFlight((s) => s.phase)
   const shown = GAME_CARD_PHASES.has(phase)
@@ -73,13 +75,23 @@ export function GameCard3D() {
     }
     const p = placed.current
     const t = sim.clock - p.since
+    // Portrait, it sits low, over the red button's clip (<Controls>): lift it clear
+    const el = body.current
+    const red = document.querySelector('.clip-red')
+    if (p.portrait === undefined && el?.offsetHeight && red) {
+      p.portrait = size.width < size.height
+      if (p.portrait) {
+        const centre = size.height / 2 - p.offset.y * p.pxPerMetre
+        const clear = red.getBoundingClientRect().top - RED_GAP - el.offsetHeight / 2
+        if (clear < centre) p.offset.y = (size.height / 2 - clear) / p.pxPerMetre
+      }
+    }
     group.current.position.copy(boostView.look).add(p.offset)
     group.current.position.x += BOB.x * Math.sin(t * 0.31 + 1)
     group.current.position.y += BOB.y * Math.sin(t * 0.55)
     group.current.rotation.set(p.turn[0], p.turn[1] + BOB.turn * Math.sin(t * 0.35), BOB.turn * 0.6 * Math.sin(t * 0.43 + 2))
 
     // The slab is the face's size, behind it
-    const el = body.current
     if (el?.offsetWidth) {
       slab.current.scale.set(el.offsetWidth / p.pxPerMetre, el.offsetHeight / p.pxPerMetre, DEPTH)
       slab.current.visible = true

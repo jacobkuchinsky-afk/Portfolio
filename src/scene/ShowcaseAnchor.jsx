@@ -56,9 +56,14 @@ export function ShowcaseAnchor() {
 
     // Widest the content can be (the same in both cards): the screen edges,
     // and the tail, fuselage and engine wherever they rise into the band
+    // On the right, the lever clipped to the screen's edge (<Controls>) comes
+    // for them: keep clear of it wherever it's level with them
+    const lever = document.querySelector('.clip-lever')?.getBoundingClientRect()
+    const beside = lever && lever.top < bottom && lever.bottom > top
+    const right = size.width - MARGIN - (beside ? lever.width : 0)
     let content = MAX_CONTENT_W
     for (const y of [top, bottom]) {
-      content = Math.min(content, leftIn(y) - MARGIN - leftSlant, size.width - MARGIN - rightIn(y) - rightSlant)
+      content = Math.min(content, leftIn(y) - MARGIN - leftSlant, right - rightIn(y) - rightSlant)
     }
     for (const line of KEEP_CLEAR) {
       for (let i = 0; i < line.length - 1; i++) {

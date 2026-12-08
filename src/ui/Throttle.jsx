@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
-import { useFlight, SCENE_4 } from '../state/useFlight.js'
+import { useFlight } from '../state/useFlight.js'
 import { sim } from '../flight/sim.js'
 import { engineAudio } from '../audio/engineAudio.js'
 
-// Scene 3's one action: a lever beside the switch, pushed up to 100%.
+// Scene 3's one action: a lever clipped to the screen's right edge (see
+// <Controls>), pushed up to 100%.
 // It's heavy (it can only travel so fast) and spring-loaded: let go short of
 // the top and it slides back toward idle. It clicks through a notch every
 // 25% on the way up, and at 100% it clunks into the BOOST detent and locks.
@@ -17,8 +18,6 @@ const KEY_RATE = 0.8 // travel per second while W / ↑ is held
 const WHEEL_STEP = 0.0016 // travel per pixel scrolled
 const RETURN_DELAY = 0.15 // seconds after letting go before it starts sliding back
 const NOTCHES = 4 // a click every 25%
-
-export const THROTTLE_PHASES = new Set(['free', 'paused', 'boost', 'climb', 'flameout', 'drift', 'enemy', 'fire', 'shot', 'hit', 'fall', 'landing', ...SCENE_4])
 
 const clamp01 = (v) => Math.min(1, Math.max(0, v))
 const touch = typeof window !== 'undefined' && window.matchMedia('(hover: none) and (pointer: coarse)').matches
@@ -176,7 +175,6 @@ export function Throttle() {
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={active ? percent : 100}
-        aria-hidden={!THROTTLE_PHASES.has(phase)}
       >
         <div className="lever">
           <span ref={mark} className="lever-mark" aria-hidden="true">

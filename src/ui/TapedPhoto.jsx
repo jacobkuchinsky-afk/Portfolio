@@ -1,8 +1,9 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { useFlight } from '../state/useFlight.js'
 
-// An old snapshot of the user taped to the dashboard, the way pilots taped
-// photos to their instrument panels. Two strips of aged masking tape hold its
+// An old snapshot of the user taped to the boarding pass on the opening
+// screen, hanging off its bottom edge. Two strips of aged masking tape hold its
 // top corners; the rest of it can be peeled up with the cursor (or a finger),
 // folding over like real paper, to show what's written on the back: the
 // free-flight easter egg's keys.
@@ -21,16 +22,10 @@ import { useFlight } from '../state/useFlight.js'
 // the back is the same rectangle mirrored across the crease and clipped to
 // the folded side. Frames are written straight to the DOM, not through React.
 //
-// Wide screens: the middle of the dashboard's right side, clear of the red
-// button that comes in during scene 3. Narrower ones have no room there, so it's taped
-// over the dashboard's top edge on the right (the Sound pill moves over), and
-// gets out of the way once the sky gets busy (the cards, the enemy...).
+// It lives in the pass's markup (index.html), so it drops in with the pass,
+// tilts with it, and is gone with it once the flight begins.
 
 const NOTE = ['Ctrl + Option', '+ Shift + Y', 'to fly the plane.']
-
-// Where it sits on the lip, it's only out while the sky is quiet
-const LIP_PHASES = new Set(['armed', 'go', 'takeoff', 'airborne', 'free'])
-const MARGIN = 16 // px each side of it, between the red button and the screen's edge
 
 // Taped corners, in units of W: the strips run diagonally across each top
 // corner and cover the triangle inside x + y < TAPE
@@ -175,13 +170,13 @@ export function TapedPhoto() {
   const flap = useRef(null)
   const shade = useRef(null)
   const curl = useRef(null)
-  const [spot, setSpot] = useState('dash') // 'dash' | 'lip'
   const [open, setOpen] = useState(false)
   // The live fold: grabbed point g, where it's held c. Kept out of React
   const fold = useRef({ g: null, c: null, cur: null })
   const anim = useRef(0)
 
-  const shown = spot === 'dash' || LIP_PHASES.has(phase)
+  // Only out on the opening screen; put back flat whenever it's left
+  const shown = phase === 'loading' || phase === 'ready'
 
   // ----- Drawing one frame -----
   const draw = () => {
@@ -328,39 +323,6 @@ export function TapedPhoto() {
     }
   }
 
-  // ----- Where it goes -----
-  useLayoutEffect(() => {
-    const el = root.current
-    const dash = el.parentElement
-    const layout = () => {
-      // Centred in the stretch between the red button's right edge (whether
-      // or not it's out yet, so nothing jumps when it fades in) and the
-      // dashboard's right edge, if its tilted width fits there with a margin
-      // each side
-      const red = dash.querySelector('.red')
-      const W = dash.clientWidth
-      const from = red ? red.offsetLeft + red.offsetWidth : W / 2
-      el.removeAttribute('data-spot')
-      el.style.left = ''
-      const w = el.offsetWidth * 1.06
-      const next = W - from >= w + 2 * MARGIN ? 'dash' : 'lip'
-      if (next === 'dash') el.style.left = `${from + (W - from - el.offsetWidth) / 2}px`
-      el.setAttribute('data-spot', next)
-      setSpot(next)
-    }
-    layout()
-    const ro = new ResizeObserver(layout)
-    ro.observe(dash)
-    return () => ro.disconnect()
-  }, [phase === 'free'])
-
-  // Tell the dashboard, so the Sound pill can move over
-  useEffect(() => {
-    const dash = root.current.parentElement
-    if (spot === 'lip' && shown) dash.setAttribute('data-photo', 'lip')
-    else dash.removeAttribute('data-photo')
-  }, [spot, shown])
-
   // Put away (flat) whenever it's hidden; redraw on resize
   useEffect(() => {
     if (!shown && fold.current.g) {
@@ -372,16 +334,16 @@ export function TapedPhoto() {
   }, [shown])
   useEffect(() => () => cancelAnimationFrame(anim.current), [])
 
-  return (
+  const ticket = document.querySelector('#boot .ticket-tilt')
+  if (!ticket) return null
+  return createPortal(
     <div
       ref={root}
       className="taped"
-      data-shown={shown || undefined}
-      inert={!shown}
       role="button"
       tabIndex={0}
       aria-pressed={open}
-      aria-label={open ? `A photo of Jacob, peeled back. On the back: ${NOTE.join(' ')}` : 'A photo of Jacob taped to the dashboard. Peel it back'}
+      aria-label={open ? `A photo of Jacob, peeled back. On the back: ${NOTE.join(' ')}` : 'A photo of Jacob taped to the boarding pass. Peel it back'}
       style={{ '--mask': MASK }}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
@@ -423,6 +385,7 @@ export function TapedPhoto() {
           <i className="taped-curl" ref={curl} />
         </div>
       </div>
-    </div>
+    </div>,
+    ticket,
   )
 }

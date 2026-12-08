@@ -1,6 +1,9 @@
 :root {
-  /* About a fifth of the screen: each engine is a dial with its switch below */
-  --dash-h: clamp(150px, 20dvh, 230px);
+  /* The scale every clip-on control is sized from */
+  --ctl-h: clamp(150px, 20dvh, 230px);
+  /* Strong ease-out for the controls leaving; a spring (bounce 0.2) for them arriving */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --spring: linear(0, 0.0417, 0.1406, 0.2666, 0.3993, 0.5257, 0.6387, 0.7348, 0.8134, 0.8753, 0.9223, 0.9567, 0.9809, 0.997, 1.0069, 1.0124, 1.0148, 1.0151, 1.0141, 1.0124, 1.0105, 1.0085, 1.0066, 1.005, 1);
   --ink: #ebe6d8;
   --banana: #ffd84d;
   /* The plane's paint as the crash's last close-up shows it, on average
@@ -79,12 +82,12 @@ button {
      column can never get narrower than the canvas already is, and shrinking
      the window leaves the scene (and the cards laid out on it) off to the right */
   grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: 1fr var(--dash-h);
+  grid-template-rows: minmax(0, 1fr);
   height: 100dvh;
-  /* Nothing may stick out of the screen: the red button waits just past the
-     dashboard's right edge on phones, and anything wider than the screen
-     makes phone browsers widen the whole page, cutting off every
-     full-screen layer (the opening, the boarding pass) on the right */
+  /* Nothing may stick out of the screen: the controls wait just past its
+     right edge, and anything wider than the screen makes phone browsers
+     widen the whole page, cutting off every full-screen layer (the opening,
+     the boarding pass) on the right */
   overflow: clip;
 }
 
@@ -94,35 +97,148 @@ button {
   background: #f4cba6;
 }
 
-/* ---------- Dashboard ---------- */
+/* ---------- Controls: clipped to the screen's edge (src/ui/Clip.jsx) ---------- */
 
-.dash {
-  --h: var(--dash-h);
-  --col: min(calc(var(--h) * 0.9), 44vw);
-  --row-w: var(--col);
-  position: relative;
-  display: grid;
-  place-items: center;
-  padding-bottom: env(safe-area-inset-bottom);
-  /* The worn cockpit paint from the Blender kit, tiled */
-  background: #8f9499 url('/textures/panel/panel_basecolor.webp') 0 0 / 360px repeat;
-  border-top: 6px solid #2c2c2a;
+/* The screen is the windshield. Each control comes in a matte black housing
+   whose jaw hooks over the edge of the glass: it slides in on a spring when
+   its scene needs it and seats with a click, slides back out when it's done,
+   or gets knocked off by the boost or the hit and falls. Under scene 4's
+   layer, over the sky's overlays (the enemy, its bullet, the close-up) */
+.controls {
+  --h: var(--ctl-h);
+  position: absolute;
+  inset: 0;
+  z-index: 31;
+  pointer-events: none;
   user-select: none;
 }
+@media (max-width: 760px) {
+  .controls {
+    --h: clamp(112px, 15dvh, 180px);
+  }
+}
 
-/* The switch, dead centre (a grid so free flight can swap in its screens) */
-.dash-row {
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: var(--col);
-  align-items: start;
+.clip-slot {
+  position: absolute;
+}
+.clip-slot[data-edge='right'] {
+  right: env(safe-area-inset-right);
+  top: 50%;
+  translate: 0 -50%;
+}
+/* Portrait phones frame the plane's front half across the middle of the
+   screen: the switch clips on lower down, over the grass */
+@media (orientation: portrait) {
+  .clip-slot.clip-switch {
+    top: 70%;
+  }
+  /* ...and the lever too, under the cards rather than beside them */
+  .clip-slot.clip-lever {
+    top: 72%;
+  }
+}
+/* The red button sits low, under the enemy it's for (whose patrol stops above it) */
+.clip-slot.clip-red {
+  top: auto;
+  bottom: max(24px, 8dvh, env(safe-area-inset-bottom));
+  translate: none;
+}
+.clip-slot[data-edge='bottom'] {
+  left: 50%;
+  bottom: env(safe-area-inset-bottom);
+  translate: -50% 0;
+}
+
+.clip {
+  --jaw: max(8px, calc(var(--h) * 0.045));
+  --pad: calc(var(--h) * 0.1);
+  /* The key light catching its top edge: the low sun, then (the red button) space's cold light */
+  --rim: rgba(255, 222, 176, 0.3);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(var(--h) * 0.06);
+  padding: var(--pad) calc(var(--pad) + var(--jaw)) calc(var(--pad) * 0.8) var(--pad);
+  border-radius: calc(var(--h) * 0.08) 0 0 calc(var(--h) * 0.08);
+  background: linear-gradient(#242423, #161615 70%, #121211);
+  box-shadow:
+    inset 0 1px 0 var(--rim),
+    inset 1px 0 0 rgba(255, 255, 255, 0.05),
+    inset 0 -2px 0 rgba(0, 0, 0, 0.5),
+    /* Its shadow on the glass, down and away from the light */
+    -10px 16px 26px -8px rgba(20, 14, 4, 0.5);
+  pointer-events: auto;
+  transform: translateX(calc(100% + 40px));
+  visibility: hidden;
+  transition:
+    transform 0.22s var(--ease-out),
+    visibility 0s 0.22s;
+}
+.clip[data-state='on'] {
+  transform: none;
+  visibility: visible;
+  transition:
+    transform 0.6s var(--spring) var(--delay),
+    visibility 0s var(--delay);
+}
+/* Knocked loose: <Clip> plays the fall over this; then it's parked out of
+   sight. No transform transition: it mustn't slide out under the fall */
+.clip[data-state='loose'] {
+  transform: translateX(calc(100% + 40px));
+  visibility: hidden;
+  transition: visibility 0s calc(0.95s + var(--loose-after));
+}
+/* The jaw, hooked round the edge of the glass, a little longer than the housing */
+.clip::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  top: calc(var(--h) * -0.06);
+  bottom: calc(var(--h) * -0.06);
+  width: var(--jaw);
+  border-radius: 4px 0 0 4px;
+  background: linear-gradient(90deg, #303030, #121212 60%, #0a0a0a);
+  box-shadow:
+    inset 1px 0 0 rgba(255, 255, 255, 0.1),
+    -3px 4px 6px rgba(0, 0, 0, 0.35);
+}
+.clip-red .clip {
+  --rim: rgba(184, 200, 255, 0.22);
+}
+
+/* Along the bottom edge (the free-flight displays): the jaw's underneath */
+.clip-slot[data-edge='bottom'] .clip {
+  padding: var(--pad) var(--pad) calc(var(--pad) * 0.8 + var(--jaw));
+  border-radius: calc(var(--h) * 0.08) calc(var(--h) * 0.08) 0 0;
+  transform: translateY(calc(100% + 40px));
+}
+.clip-slot[data-edge='bottom'] .clip[data-state='on'] {
+  transform: none;
+}
+.clip-slot[data-edge='bottom'] .clip::after {
+  inset: auto calc(var(--h) * -0.06) 0;
+  width: auto;
+  height: var(--jaw);
+  border-radius: 4px 4px 0 0;
+  background: linear-gradient(#303030, #121212 60%, #0a0a0a);
+}
+
+/* Engraved into the housing: dark cut, lit lip under it */
+.clip-mark {
+  color: #807e78;
+  font-size: clamp(10px, calc(var(--h) * 0.06), 13px);
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  white-space: nowrap;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.08), 0 -1px 0 black;
 }
 
 .col {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: calc(var(--h) * 0.035);
+  gap: calc(var(--h) * 0.07);
 }
 
 /* ----- Switches: a lit rocker in a black bezel ----- */
@@ -263,14 +379,6 @@ button {
   outline-offset: 6px;
 }
 
-.rocker-label {
-  color: #2c2c2a;
-  font-size: clamp(12px, calc(var(--h) * 0.075), 15px);
-  font-weight: 600;
-  letter-spacing: 0.12em;
-  white-space: nowrap;
-}
-
 @keyframes rocker-flicker {
   0% {
     opacity: 1;
@@ -297,9 +405,8 @@ button {
   }
 }
 
-/* ----- Scene 3: the lever ----- */
-/* Fades in to the left of the switch, which stays exactly where it is.
-   Seen head on: a ball knob on a short chrome shaft, riding up a gated slot
+/* ----- Scene 2's end: the lever ----- */
+/* In its own clip on the right edge. Seen head on: a ball knob on a short chrome shaft, riding up a gated slot
    in a recessed plate. The lever pivots behind the plate, so it leans toward
    you as it travels: the knob sits below where the shaft comes out of the
    slot at the bottom of its travel, over it in the middle (pointing straight
@@ -320,25 +427,13 @@ button {
   --c-33: color-mix(in srgb, var(--c), black 58%);
   --c-45: color-mix(in srgb, var(--c), black 78%);
   --c-glow: color-mix(in srgb, var(--c), white 50%);
-  position: absolute;
-  top: 50%;
-  right: calc(50% + var(--row-w) / 2 + clamp(20px, 3vw, 48px));
   display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 14px;
-  transform: translateY(-50%);
+  gap: calc(var(--h) * 0.04);
   touch-action: none;
   cursor: grab;
   outline: none;
-  opacity: 0;
-  visibility: hidden;
-  pointer-events: none;
-  transition: opacity 0.6s, visibility 0.6s;
-}
-.dash[data-mode='throttle'] .throttle {
-  opacity: 1;
-  visibility: visible;
-  pointer-events: auto;
 }
 .throttle[data-held] {
   cursor: grabbing;
@@ -356,19 +451,11 @@ button {
   outline-offset: 6px;
 }
 
-/* The plate: the switch's black bezel around a dark recessed face */
+/* The housing is the plate: the gate is cut straight into it */
 .lever {
   position: relative;
   width: var(--plate-w);
   height: var(--plate-h);
-  border-radius: 6px;
-  background: linear-gradient(#232326, #161618);
-  box-shadow:
-    0 0 10px 2px rgba(0, 0, 0, 0.2),
-    0 0 1px 2px black,
-    inset 0 2px 2px -2px white,
-    inset 0 0 2px calc(var(--plate-w) * 0.06) #47434c,
-    inset 0 0 2px calc(var(--plate-w) * 0.09) black;
 }
 /* Engraved: dark cut, lit lip under it */
 .lever-mark {
@@ -496,52 +583,26 @@ button {
 .throttle-readout {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
+  align-items: center;
   gap: 2px;
-  min-width: 4ch;
-  color: #2c2c2a;
+  color: #e9e5da;
 }
 .throttle-pct {
-  font-size: clamp(20px, calc(var(--h) * 0.18), 38px);
+  font-size: clamp(18px, calc(var(--h) * 0.14), 30px);
   font-weight: 800;
   font-variant-numeric: tabular-nums;
   line-height: 1;
 }
 .throttle-label {
+  color: #807e78;
   font-size: clamp(10px, calc(var(--h) * 0.06), 13px);
-  font-weight: 600;
-  letter-spacing: 0.12em;
-}
-
-/* Narrow screens have no room beside the switch: the lever stands just
-   above the panel on the left instead, with its hint above it. Once it's
-   done its job it fades away, leaving the sky to the Constellar card */
-@media (max-width: 760px) {
-  .throttle {
-    top: auto;
-    right: auto;
-    bottom: calc(100% + 14px);
-    left: 16px;
-    transform: none;
-  }
-  .dash[data-mode='throttle'] .throttle:not([data-state='idle']) {
-    opacity: 0;
-    visibility: hidden;
-    pointer-events: none;
-    transition-delay: 1.2s;
-  }
-  .go-hint.throttle-hint {
-    left: 16px;
-    bottom: calc(100% + 28px + var(--h) * 0.84);
-    transform: translateY(6px);
-  }
-  .go-hint.throttle-hint.is-shown {
-    transform: none;
-  }
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.08), 0 -1px 0 black;
 }
 
 /* ----- Scene 3: the big red button ----- */
-/* Mirrors the lever, on the right of the switch. A domed red cap in a
+/* In its own clip, low on the right edge. A domed red cap in a
    hole in a black bezel. Out, it stands proud: you see its side wall (the
    dark band under the dome). Pressed (data-pos="in"), it travels into the
    hole: a little smaller as it moves away, the wall gone, the dark of the
@@ -551,17 +612,6 @@ button {
   --cap: calc(var(--h) * 0.46);
   --rise: calc(var(--cap) * 0.12); /* how far the cap stands out of the bezel */
   --c: #ff1818;
-  position: absolute;
-  top: 50%;
-  left: calc(50% + var(--row-w) / 2 + clamp(20px, 3vw, 48px));
-  transform: translateY(-50%);
-  opacity: 0;
-  visibility: hidden;
-  transition: opacity 0.6s, visibility 0.6s;
-}
-.red.is-shown {
-  opacity: 1;
-  visibility: visible;
 }
 .red-bezel {
   position: relative;
@@ -650,24 +700,11 @@ button {
   cursor: default;
 }
 
-/* Narrow screens: on the dashboard too. <RedButton> shrinks the switch
-   and slides it left to make room, and places the button beside them */
-@media (max-width: 760px) {
-  .red {
-    --cap: calc(var(--h) * 0.4);
-    transition-delay: 0.3s;
-  }
-}
-.dash-row {
-  transform: translateX(var(--row-shift, 0px)) scale(var(--row-scale, 1));
-  transition: transform 0.6s cubic-bezier(0.3, 0, 0.2, 1);
-}
-
-/* Plain hint above the panel, if the switch hasn't been flipped after a few seconds */
+/* Plain hint beside a control, pointing out what to do with it */
 .go-hint {
   position: absolute;
-  left: 50%;
-  bottom: calc(100% + 14px);
+  right: calc(100% + 14px);
+  top: 50%;
   margin: 0;
   padding: 7px 14px;
   border-radius: 999px;
@@ -675,21 +712,43 @@ button {
   color: #fbf8f1;
   font-size: 13px;
   white-space: nowrap;
-  transform: translate(-50%, 6px);
+  transform: translate(6px, -50%);
   opacity: 0;
-  transition: opacity 0.4s, transform 0.4s;
+  transition: opacity 0.4s, transform 0.4s var(--ease-out);
   pointer-events: none;
 }
 .go-hint.is-shown {
   opacity: 1;
+  transform: translate(0, -50%);
+}
+/* The lever's hint goes under it: to its left are the cards */
+.clip-lever .go-hint {
+  right: var(--jaw);
+  top: calc(100% + 18px);
+  transform: translateY(-6px);
+}
+.clip-lever .go-hint.is-shown {
+  transform: none;
+}
+/* Over the displays on the bottom edge */
+.clip-slot[data-edge='bottom'] .go-hint {
+  right: auto;
+  top: auto;
+  left: 50%;
+  bottom: calc(100% + 24px);
+  transform: translate(-50%, 6px);
+}
+.clip-slot[data-edge='bottom'] .go-hint.is-shown {
   transform: translate(-50%, 0);
 }
 
+/* Top-right corner, through every scene */
 .sound {
   position: absolute;
-  z-index: 40; /* over the sky's overlays, like the closing yellow */
-  right: 14px;
-  bottom: calc(100% + 14px);
+  z-index: 40;
+  top: calc(14px + env(safe-area-inset-top));
+  right: calc(14px + env(safe-area-inset-right));
+  pointer-events: auto;
   padding: 6px 12px;
   border: 0;
   border-radius: 999px;
@@ -710,7 +769,7 @@ button {
 
 /* <ShowcaseAnchor> sizes and places each card and draws its outline every
    frame; the inner side is cut parallel to the wing. Flat, outlined and
-   solid like the dashboard keys: ink lines, a hard shadow, no blur. */
+   solid like the switch keys: ink lines, a hard shadow, no blur. */
 .showcase {
   --ink-line: #2a2416;
   position: absolute;
@@ -1059,7 +1118,7 @@ button {
 
 /* ---------- Scene 4: 2D ---------- */
 
-/* <Scene4>'s layer, over the whole screen, dashboard strip included. Its
+/* <Scene4>'s layer, over the whole screen, controls included. Its
    picture is the crash's last frame, copied exactly, so it appears without
    anything on screen changing; the flat yellow under it is only a fallback */
 .scene4 {
@@ -1081,22 +1140,12 @@ button {
   object-fit: cover;
 }
 
-/* The sound pill, back in the top-right corner. It fades in as the
-   dashboard (and the pill riding on it) leaves the bottom of the screen */
+/* Its own sound pill, exactly over the flight's (which is under this layer now) */
 .scene4 .sound {
-  top: calc(14px + env(safe-area-inset-top));
-  right: calc(14px + env(safe-area-inset-right));
-  bottom: auto;
-  opacity: 0;
   visibility: hidden;
-  pointer-events: auto;
 }
-.scene4 .sound.is-shown {
-  opacity: 1;
+.scene4.is-on .sound {
   visibility: visible;
-  transition:
-    opacity 0.4s ease var(--drop),
-    visibility 0s var(--drop);
 }
 
 /* <Drive>'s canvas: the skatepark and Babo. On touch screens, holding
@@ -1358,20 +1407,6 @@ button {
   background: var(--banana);
 }
 
-/* The dashboard stays on top of the picture, then drops straight off the
-   bottom, speeding up as it goes (no hop up first), taking the sound
-   pill above it along. Back in place at once on a replay */
-.dash[data-scene4] {
-  z-index: 36;
-}
-.dash[data-scene4='gone'] {
-  transform: translateY(calc(100% + 64px));
-  visibility: hidden;
-  transition:
-    transform var(--drop) cubic-bezier(0.55, 0, 0.9, 0.35),
-    visibility 0s var(--drop);
-}
-
 /* ---------- Watch it again (?scene=crash, ?scene=4) ---------- */
 
 .scene-end {
@@ -1445,41 +1480,19 @@ button {
 }
 
 /* ---------- Free flight: the easter egg (src/freeflight/) ---------- */
-/* Ctrl + Option + Shift + Y. The switch fades out and two glass cockpit
-   screens take its place, in black bezels like the switch's: a primary
-   flight display and an engine display. The lever stays to their left as
-   a plain thrust lever. */
-.dash[data-mode='free'] {
-  --scr-h: calc(var(--h) * 0.84);
-  --pfd-w: min(calc(var(--scr-h) * 1.5), 42vw);
-  --eicas-w: min(calc(var(--scr-h) * 1.15), 30vw);
+/* Ctrl + Option + Shift + Y. Two glass cockpit screens clip onto the
+   bottom edge, in black bezels like the switch's: a primary flight display
+   and an engine display. The lever comes back on the right edge as a plain
+   thrust lever. */
+.clip-screens {
+  --scr-h: calc(var(--h) * 0.72);
+  --pfd-w: min(calc(var(--scr-h) * 1.5), 44vw);
+  --eicas-w: min(calc(var(--scr-h) * 1.15), 32vw);
   --scr-gap: clamp(10px, 1.6vw, 22px);
-  /* The lever lines up beside the screens, as it does beside the switch */
-  --row-w: calc(var(--pfd-w) + var(--eicas-w) + var(--scr-gap));
-}
-.dash[data-mode='free'] .dash-row {
-  opacity: 0;
-  visibility: hidden;
-  transition: opacity 0.3s, visibility 0.3s;
-}
-.dash[data-mode='free'] .throttle {
-  opacity: 1;
-  visibility: visible;
-  pointer-events: auto;
 }
 .ff-screens {
-  position: absolute;
-  top: 50%;
-  left: 50%;
   display: flex;
   gap: var(--scr-gap);
-  transform: translate(-50%, -50%);
-  animation: ff-in 0.5s ease-out both;
-}
-@keyframes ff-in {
-  from {
-    opacity: 0;
-  }
 }
 .ff-bezel {
   box-sizing: border-box;
@@ -1507,11 +1520,12 @@ button {
   background: #0b0c0d;
 }
 
-/* The controls card, above the panel on the left; H shows and hides it */
+/* The controls card, beside the displays on the left (over them on narrow
+   screens); H shows and hides it */
 .ff-help {
   position: absolute;
-  left: 16px;
-  bottom: calc(100% + 14px);
+  right: calc(100% + 24px);
+  bottom: 0;
   margin: 0;
   padding: 12px 14px;
   border-radius: 12px;
@@ -1523,6 +1537,13 @@ button {
   transform: translateY(6px);
   transition: opacity 0.4s, transform 0.4s;
   pointer-events: none;
+}
+@media (max-width: 760px) {
+  .ff-help {
+    right: auto;
+    left: 0;
+    bottom: calc(100% + 24px);
+  }
 }
 .ff-help.is-shown {
   opacity: 1;
@@ -1554,38 +1575,31 @@ button {
   font-size: 11px;
   opacity: 0.75;
 }
-@media (max-width: 760px) {
-  .ff-help {
-    left: auto;
-    right: 16px;
-  }
-}
 
 /* ---------- The taped photo (src/ui/TapedPhoto.jsx) ---------- */
-/* An old colour snapshot with a scalloped white border, held to the panel by
+/* An old colour snapshot with a scalloped white border, held to the pass by
    two strips of aged masking tape across its top corners. Everything is sized
-   from --pw, the print's width. <TapedPhoto> writes the fold every frame: the
+   from --pw, the print's width. It hangs off the boarding pass on the opening
+   screen (index.html). <TapedPhoto> writes the fold every frame: the
    front's clip-path, the flap's mirror transform and clip-path, and the two
    shading bands along the crease. Front < tape < flap: folded over, the flap
    lies on top of the tape. */
 .taped {
-  /* Small enough that, centred and tilted, it clears the strip's bottom edge */
-  --pw: calc(var(--h) * 0.66);
-  --tilt: 4deg;
+  /* Taped by its top corners near the pass's left end, most of it hanging off the bottom */
+  --pw: clamp(84px, 10vw, 112px);
+  --tilt: -5deg;
   --pen: #1e2849;
   --lift: 0;
   position: absolute;
-  z-index: 30;
-  /* left: set by <TapedPhoto>, centred on the right side; vertically centred */
-  right: auto;
-  top: calc((var(--h) - var(--pw) * 1.24) / 2);
+  z-index: 2;
+  left: clamp(18px, 4%, 34px);
+  top: calc(100% - var(--pw) * 0.46);
   width: var(--pw);
   height: calc(var(--pw) * 1.24);
   transform: rotate(var(--tilt));
   touch-action: none;
   cursor: grab;
   outline: none;
-  transition: opacity 0.5s, visibility 0.5s;
   -webkit-tap-highlight-color: transparent;
 }
 .taped[data-held] {
@@ -1594,35 +1608,6 @@ button {
 .taped:focus-visible {
   outline: 2px solid var(--banana);
   outline-offset: 5px;
-}
-.taped:not([data-shown]) {
-  opacity: 0;
-  visibility: hidden;
-  pointer-events: none;
-}
-
-/* Narrower screens: taped over the dashboard's top edge on the right, its
-   bottom just over the panel; the Sound pill moves over to its left */
-.taped[data-spot='lip'] {
-  --pw: clamp(74px, 21vw, 104px);
-  left: auto;
-  right: 18px;
-  top: auto;
-  bottom: calc(100% - var(--pw) * 0.08);
-}
-.sound {
-  transition: right 0.4s;
-}
-.dash[data-photo='lip'] .sound {
-  right: calc(18px + clamp(74px, 21vw, 104px) + 16px);
-}
-/* ...which leaves no room for the switch's hint in the middle: it moves to the left edge */
-.dash[data-photo='lip'] .switch-hint {
-  left: 16px;
-  transform: translateY(6px);
-}
-.dash[data-photo='lip'] .switch-hint.is-shown {
-  transform: none;
 }
 
 .taped-under,
