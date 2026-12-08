@@ -83,6 +83,9 @@ button {
      the window leaves the scene (and the cards laid out on it) off to the right */
   grid-template-columns: minmax(0, 1fr);
   grid-template-rows: minmax(0, 1fr);
+  /* The containing block for the controls' layer, so the clip below holds the
+     controls parked past the right edge too */
+  position: relative;
   height: 100dvh;
   /* Nothing may stick out of the screen: the controls wait just past its
      right edge, and anything wider than the screen makes phone browsers
@@ -721,12 +724,15 @@ button {
   opacity: 1;
   transform: translate(0, -50%);
 }
-/* The lever's hint goes under it: to its left are the cards */
+/* The switch's and lever's hints go under them: to their left are the
+   plane's nose and the cards. (The red button's, low on the edge, stays beside it) */
+.clip-switch .go-hint,
 .clip-lever .go-hint {
   right: var(--jaw);
   top: calc(100% + 18px);
   transform: translateY(-6px);
 }
+.clip-switch .go-hint.is-shown,
 .clip-lever .go-hint.is-shown {
   transform: none;
 }
