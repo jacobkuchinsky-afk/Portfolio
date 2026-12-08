@@ -98,6 +98,9 @@ function place(card, top, bottom, xs) {
   const x0 = Math.min(...xs)
   const w = Math.max(...xs) - x0
   const h = bottom - top
+  // While the cards are hidden the wing can be off screen or behind the
+  // camera, and the band it gives has no height: nothing to draw
+  if (!(w > 0 && h > 0)) return
   const s = card.root.style
   s.transform = `translate(${x0}px, ${top}px)`
   s.width = `${w}px`
