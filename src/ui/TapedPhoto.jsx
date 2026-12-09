@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { useFlight } from '../state/useFlight.js'
+import { useFlight, phases } from '../state/useFlight.js'
+
+// On screen while the opening is (loading, then ready to board)
+const SHOWN = phases('loading', 'ready')
 
 // An old snapshot of the user taped to the opening's paint beside his name,
 // in the space right of "I'm" above JACOB (src/intro/intro.css places it). Two strips of aged masking tape hold its
@@ -176,7 +179,7 @@ export function TapedPhoto() {
   const anim = useRef(0)
 
   // Only out on the opening screen; put back flat whenever it's left
-  const shown = phase === 'loading' || phase === 'ready'
+  const shown = SHOWN.has(phase)
 
   // ----- Drawing one frame -----
   const draw = () => {
