@@ -10,8 +10,8 @@ export const SHOWCASE = [
   {
     title: 'Peel',
     kicker: 'My biggest project to date',
-    text: 'A smart speaker I designed from the circuit board up, and soon you’ll be able to buy one. Say “hey Peel” and the wake word, speech recognition and the reply all run on the device itself.',
-    short: 'My biggest project: a smart speaker I’ll be selling.',
+    text: 'A home assistant you can customize with your own tools, and every AI model runs locally on the device. I designed it from the circuit board up, and soon you’ll be able to buy one.',
+    short: 'A home assistant you build your own tools for. Every model runs locally.',
     image: '/images/peel.webp',
     imageSize: [327, 400],
     imageAlt: 'A 3D render of Peel: a round black speaker with wavy ridges, a red ring round its middle and a banana-peel logo',

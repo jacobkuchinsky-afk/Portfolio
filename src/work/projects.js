@@ -9,7 +9,7 @@ export const PROJECTS = [
     title: 'Peel',
     kind: 'Voice assistant · hardware + software',
     status: 'In progress',
-    line: 'A smart speaker I designed from the circuit board up. Say “hey Peel” and the wake word, speech recognition and the reply all run on the device itself.',
+    line: 'A home assistant you can customize with your own tools. Every AI model runs locally on the device, from the wake word to the reply, and I designed it from the circuit board up.',
     stats: [
       { value: '24', label: 'voice tools, from timers to Spotify' },
       { value: '80,720', label: 'voice clips, so replies play instantly' },
