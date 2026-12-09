@@ -177,6 +177,8 @@ export function TapedPhoto() {
   // The live fold: grabbed point g, where it's held c. Kept out of React
   const fold = useRef({ g: null, c: null, cur: null })
   const anim = useRef(0)
+  const under = useRef(null)
+  const flipside = useRef(null)
 
   // Only out on the opening screen; put back flat whenever it's left
   const shown = SHOWN.has(phase)
@@ -337,6 +339,71 @@ export function TapedPhoto() {
   }, [shown])
   useEffect(() => () => cancelAnimationFrame(anim.current), [])
 
+  // ----- Fluttering down with the opening -----
+  // It falls in with the logos and words, timed to land as they come to rest
+  // (window.__intro, src/intro/intro.js): drifting down like paper, swinging
+  // side to side and tipping into each swing, flipping over end to end once
+  // so its back shows for a moment, the note on it too blurred to read, then
+  // face up again and flat on the paint, where the tape fades in. A click or
+  // key that hurries the opening lands it at once; the opening replaying at
+  // the end of the flight drops it again.
+  useEffect(() => {
+    const el = root.current
+    if (!el) return
+    let running = []
+    const finish = () => running.forEach((a) => a.finish())
+    const play = () => {
+      running.forEach((a) => a.cancel())
+      running = []
+      const intro = window.__intro
+      if (!intro?.settleMs || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        running.push(el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 500, easing: 'ease' }))
+        return
+      }
+      const D = 1800
+      const delay = Math.max(0, intro.startedAt + intro.settleMs - D - performance.now())
+      const r = el.getBoundingClientRect()
+      const fallFrom = -(r.bottom + 30) // px: from just above the top of the screen
+      const tilt = parseFloat(getComputedStyle(el).getPropertyValue('--tilt')) || 0
+      const swing = r.width * 0.6
+      const N = 50 // keyframes; the flip passes edge-on exactly at 20/N and 32/N
+      const path = []
+      for (let i = 0; i <= N; i++) {
+        const t = i / N
+        const fall = 1 - (1 - t) ** 1.35 // falls fast, then drifts the last bit
+        const x = swing * (1 - t) ** 1.3 * Math.sin(2 * Math.PI * 1.5 * t)
+        const y = fallFrom * (1 - fall)
+        const rz = tilt + 20 * (1 - t) ** 1.2 * Math.cos(2 * Math.PI * 1.5 * t)
+        // over its top edge and back: face down from 0.40 to 0.64
+        const rx = t < 0.34 ? 0 : t < 0.46 ? (180 * (t - 0.34)) / 0.12 : t < 0.58 ? 180 : t < 0.7 ? 180 + (180 * (t - 0.58)) / 0.12 : 360
+        path.push({ offset: t, transform: `perspective(600px) translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) rotate(${rz.toFixed(2)}deg) rotateX(${rx.toFixed(1)}deg)` })
+      }
+      const faces = (from, to) => [
+        { offset: 0, opacity: from },
+        { offset: 0.4, opacity: from },
+        { offset: 0.4, opacity: to },
+        { offset: 0.64, opacity: to },
+        { offset: 0.64, opacity: from },
+        { offset: 1, opacity: from },
+      ]
+      const timing = { duration: D, delay, fill: 'backwards' }
+      el.style.pointerEvents = 'none'
+      const fall = el.animate(path, { ...timing, easing: 'linear' })
+      fall.finished.then(() => el.style.removeProperty('pointer-events'), () => {})
+      running.push(fall, under.current.animate(faces(1, 0), timing), flipside.current.animate(faces(0, 1), timing))
+      for (const tape of el.querySelectorAll('.tape'))
+        running.push(tape.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 350, delay: delay + D, easing: 'ease-out', fill: 'backwards' }))
+    }
+    play()
+    addEventListener('intro-rush', finish)
+    addEventListener('intro-replay', play)
+    return () => {
+      removeEventListener('intro-rush', finish)
+      removeEventListener('intro-replay', play)
+      running.forEach((a) => a.cancel())
+    }
+  }, [])
+
   const ticket = document.querySelector('#boot .intro-stage')
   if (!ticket) return null
   return createPortal(
@@ -354,7 +421,7 @@ export function TapedPhoto() {
       onPointerCancel={onPointerUp}
       onKeyDown={onKeyDown}
     >
-      <div className="taped-under">
+      <div className="taped-under" ref={under}>
         <div className="taped-front" ref={front}>
           <div className="taped-paper">
             <img src="/images/jacob-photo.webp" alt="" draggable="false" decoding="async" />
@@ -374,6 +441,17 @@ export function TapedPhoto() {
           <i style={{ clipPath: clip }} />
         </span>
       ))}
+
+      {/* Its back, seen only as it flips over on the way down */}
+      <div className="taped-flipside" ref={flipside} aria-hidden="true">
+        <div className="taped-paper taped-back">
+          <p className="taped-note">
+            {NOTE.map((line) => (
+              <span key={line}>{line}</span>
+            ))}
+          </p>
+        </div>
+      </div>
 
       <div className="taped-lifted">
         <div className="taped-flap" ref={flap}>

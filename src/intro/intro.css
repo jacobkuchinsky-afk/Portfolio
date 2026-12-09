@@ -303,21 +303,29 @@
 
 /* Taped to the paint beside the name, in the open space right of "I'm" and
    above the end of JACOB. In ems of the pile, so it scales with the words;
-   under them (the letters landed on top of it), and it fades in when the
-   app's script arrives, since it's drawn by the app rather than the inline
-   opening. */
+   under them (the letters landed on top of it). It flutters down with them
+   (TapedPhoto.jsx). */
 #boot .intro-stage > .taped {
   --pw: 0.9em;
   --tilt: 6deg;
   left: 1.16em;
   top: -3.47em;
   z-index: -1;
-  animation: taped-in 0.6s ease both;
 }
-@keyframes taped-in {
-  from {
-    opacity: 0;
-  }
+/* Its back as it flips over on the way down (TapedPhoto.jsx): turned over
+   with the photo, the note blurred past reading */
+#boot .taped-flipside {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+  transform: rotateX(180deg);
+  filter: drop-shadow(0 1px 1.2px rgba(0, 0, 0, 0.35));
+}
+#boot .taped-flipside .taped-note {
+  transform: rotate(-3deg);
+  /* px, not --pw: --pw is in ems, which here would mean the note's own small type */
+  filter: blur(4px);
 }
 /* Phones: the pile sits right at the top of the screen, so the photo goes a
    little smaller and lower, its tape clear of the edge */
@@ -326,5 +334,8 @@
     --pw: 0.78em;
     left: 1.22em;
     top: -3.04em;
+  }
+  #boot .taped-flipside .taped-note {
+    filter: blur(2.5px);
   }
 }

@@ -474,6 +474,7 @@ function intro({ glyphs, baked, logos }) {
     if (e.target instanceof Element && e.target.closest('.ticket-wrap, a')) return
     rushed = true
     for (const a of falls) a.finish()
+    dispatchEvent(new Event('intro-rush'))
     if (state === 'words') {
       clearTimeout(startTimer)
       startRumble()
@@ -498,6 +499,12 @@ function intro({ glyphs, baked, logos }) {
   // ---------- Driven by the app (src/boot/bootScreen.js) ----------
 
   window.__intro = {
+    // When the pile started falling, and how long after that it comes to
+    // rest: the taped photo (src/ui/TapedPhoto.jsx) times its fall to land with it
+    get startedAt() {
+      return start
+    },
+    settleMs: reduced || skipped ? 0 : BEAT + baked.words.settled * 1000,
     // Loading, 0–1: how hard it rumbles
     progress(fraction) {
       progress = fraction
@@ -542,6 +549,7 @@ function intro({ glyphs, baked, logos }) {
         a.cancel()
         a.play()
       }
+      dispatchEvent(new Event('intro-replay'))
       if (reduced) calm()
       else startTimer = setTimeout(startRumble, RUMBLE_AT)
     },
