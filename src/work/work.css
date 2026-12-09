@@ -24,8 +24,11 @@
   font-display: swap;
 }
 
-/* #boot scrolls; its painted background stays put behind everything */
-#boot.has-work {
+/* #boot scrolls; its painted background stays put behind everything.
+   `html` outranks the opening's #boot.intro { overflow: hidden }, which
+   production inlines after this file (scripts/intro/inline.mjs), so the
+   order the two load in can't decide it. */
+html #boot.has-work {
   overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior: contain;
