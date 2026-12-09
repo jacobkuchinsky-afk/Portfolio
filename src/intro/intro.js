@@ -32,7 +32,7 @@ function intro({ glyphs, baked, logos }) {
   const BUILD = 800 // the rumble takes at least this long to reach full strength...
   const FINALE = 240 // ...holds there this long...
   const MIN_RUMBLE = BUILD + FINALE // ...then breaks, if the scene is ready by then
-  const GIVE_UP = 10000 // still loading after this long: drop the pass anyway, with its progress bar
+  const GIVE_UP = 30000 // still loading after this long: drop the pass anyway, with its progress bar
 
   const STROKE = 0.02 // of the font size: thickens the marker strokes a touch (the font has no bold)
   const PASS_W = 820 // the boarding pass's full width (index.html)
@@ -141,6 +141,30 @@ function intro({ glyphs, baked, logos }) {
     falls.push(play(word, w.keys))
     return word
   })
+
+  // ---------- The wait ----------
+  // Only if the scene isn't ready by the time the pass would have come
+  // through (a slow first visit): a small bar where it'll land, so the
+  // rumble doesn't just go on with nothing happening. Gone as the pass drops
+
+  const wait = el('div', 'intro-wait', side)
+  wait.setAttribute('role', 'progressbar')
+  wait.setAttribute('aria-label', 'Printing your boarding pass')
+  wait.setAttribute('aria-valuemin', '0')
+  wait.setAttribute('aria-valuemax', '100')
+  el('p', 'intro-wait-label', wait).textContent = 'Printing your boarding pass'
+  const waitTrack = el('div', 'intro-wait-track', wait)
+  const waitBar = el('i', '', waitTrack)
+  const waitPct = el('span', 'intro-wait-pct', wait)
+  const showWait = (fraction) => {
+    const pct = Math.round(fraction * 100)
+    // Nothing reported yet (the app's still downloading): it sweeps instead
+    wait.classList.toggle('is-sweeping', pct < 1)
+    waitBar.style.transform = `scaleX(${Math.max(fraction, 0.02)})`
+    waitPct.textContent = pct < 1 ? '' : `${pct}%`
+    wait.setAttribute('aria-valuenow', String(pct))
+  }
+  const hideWait = () => wait.classList.remove('is-on')
 
   // ---------- The email ----------
   // In the bottom corner once the pass is down. A click opens the mail app
@@ -320,13 +344,20 @@ function intro({ glyphs, baked, logos }) {
     const t = since() - rumbleAt
     const loaded = ready ? 1 : progress
     let level = Math.min(0.32 + 0.68 * loaded, 0.08 + (0.92 * t) / BUILD)
-    if (rushed && ready) level = 1
+    // Clicked through, or kept waiting with the bar up: it comes the moment it can
+    const hurry = rushed || wait.classList.contains('is-on')
+    if (hurry && ready) level = 1
     for (const p of bits) if (!p.anim && p.at <= level) startBit(p)
     const want = level >= 0.85 ? 2 : level >= 0.6 ? 1 : 0
     while (shakes < want) tremble([1.1, 1.6][shakes++])
     if (level >= 1 && fullAt === null) fullAt = since()
-    const finale = fullAt !== null && since() - fullAt >= (rushed ? 120 : FINALE)
+    const finale = fullAt !== null && since() - fullAt >= (hurry ? 120 : FINALE)
     if ((ready && finale && (t >= MIN_RUMBLE || rushed)) || failed || since() >= GIVE_UP) return drop()
+    // It would have come by now: say it's still coming
+    if (!ready && (t >= MIN_RUMBLE || rushed) && !wait.classList.contains('is-on')) {
+      showWait(progress)
+      wait.classList.add('is-on')
+    }
     timer = setTimeout(tick, 80)
   }
 
@@ -356,6 +387,7 @@ function intro({ glyphs, baked, logos }) {
     for (const a of falls) a.finish()
     for (const a of trembles) a.cancel()
     state = 'dropped'
+    hideWait()
     ticket.inert = false
     ticket.classList.add('is-dropped')
     if (reduced) {
@@ -508,6 +540,7 @@ function intro({ glyphs, baked, logos }) {
     // Loading, 0–1: how hard it rumbles
     progress(fraction) {
       progress = fraction
+      if (wait.classList.contains('is-on')) showWait(fraction)
     },
     // Scene 1 is ready: the pass can come
     ready() {
@@ -541,6 +574,7 @@ function intro({ glyphs, baked, logos }) {
       rushed = false
       fullAt = null
       shakes = 0
+      hideWait()
       ticket.classList.remove('is-dropped', 'is-calm', 'is-written')
       ticket.inert = true
       mail.classList.remove('is-shown')

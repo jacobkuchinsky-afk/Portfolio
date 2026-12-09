@@ -16,6 +16,8 @@ export const showcaseLayout = { el: null, cards: [] }
 
 function Media({ media, shown, near }) {
   const video = useRef(null)
+  // Nothing downloads while the boarding pass waits on scene 1's files
+  const loaded = useFlight((s) => s.phase !== 'loading')
 
   useEffect(() => {
     const v = video.current
@@ -28,8 +30,8 @@ function Media({ media, shown, near }) {
     return (
       <video
         ref={video}
-        src={media.src}
-        poster={media.poster}
+        src={loaded ? media.src : undefined}
+        poster={loaded ? media.poster : undefined}
         width={media.size[0]}
         height={media.size[1]}
         muted
@@ -41,7 +43,7 @@ function Media({ media, shown, near }) {
     )
   }
   return (
-    <img src={media.src} width={media.size[0]} height={media.size[1]} alt={media.alt} decoding="async" />
+    <img src={loaded ? media.src : undefined} width={media.size[0]} height={media.size[1]} alt={media.alt} decoding="async" />
   )
 }
 

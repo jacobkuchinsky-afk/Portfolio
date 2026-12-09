@@ -20,9 +20,11 @@ const MODELS = [
   {
     src: 'assets-src/models/trijet.glb',
     out: 'public/models/trijet.glb',
-    // [texture-name pattern, max size]. First match wins.
+    // [texture-name pattern, max size, WebP quality]. First match wins.
     textures: [
-      [/_ORM$/, 1024], // shadowing / roughness / metalness: soft, low detail
+      // shadowing / roughness / metalness: soft, low detail, so compressed
+      // harder (135 KB less to wait for on a first visit, no visible change)
+      [/_ORM$/, 1024, 75],
       [/^T_Detail_/, 1024], // gear and engine parts: small on screen
       [/.*/, 2048], // paint and wing colors: the livery stays sharp
     ],
@@ -81,7 +83,7 @@ for (const model of MODELS) {
   if (ONLY && !model.src.includes(ONLY)) continue
   const doc = await io.read(model.src)
   await doc.transform(dedup(), prune({ keepAttributes: !!model.keepAttributes }))
-  for (const [pattern, size] of model.textures) {
+  for (const [pattern, size, quality = 85] of model.textures) {
     const remaining = doc
       .getRoot()
       .listTextures()
@@ -92,7 +94,7 @@ for (const model of MODELS) {
       textureCompress({
         encoder: sharp,
         targetFormat: 'webp',
-        quality: 85,
+        quality,
         resize: [size, size],
         pattern: new RegExp(`^(${[...names].join('|')})$`),
       }),

@@ -7,7 +7,7 @@
 // Files come out of `npm run optimize:assets`; edit the originals in assets-src/.
 // Keep the <link rel="preload"> list in index.html in sync with this one.
 const SCENE1 = [
-  { url: '/models/trijet.glb', label: 'Loading aircraft', size: 1.7e6, optional: true },
+  { url: '/models/trijet.glb', label: 'Loading aircraft', size: 1.6e6, optional: true },
   { url: '/textures/asphalt/asphalt_diff.webp', label: 'Loading runway', size: 200e3 },
   { url: '/textures/asphalt/asphalt_normal.webp', label: 'Loading runway', size: 205e3 },
   { url: '/textures/asphalt/asphalt_arm.webp', label: 'Loading runway', size: 16e3 },

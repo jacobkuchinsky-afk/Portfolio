@@ -34,6 +34,8 @@ export function useSteam() {
 }
 
 export function GameCardBody({ shown, portrait, width, bodyRef, price, description }) {
+  // Its art waits until scene 1's files are in
+  const loaded = useFlight((s) => s.phase !== 'loading')
   return (
     <aside
       ref={bodyRef}
@@ -41,7 +43,7 @@ export function GameCardBody({ shown, portrait, width, bodyRef, price, descripti
       style={{ width }}
       aria-hidden={!shown}
     >
-      <img className="game-art" src={assetUrl(CONSTELLAR.image)} alt={CONSTELLAR.imageAlt} decoding="async" />
+      <img className="game-art" src={loaded ? assetUrl(CONSTELLAR.image) : undefined} alt={CONSTELLAR.imageAlt} decoding="async" />
       <div className="game-body">
         <header className="card-head">
           <h2>{CONSTELLAR.title}</h2>

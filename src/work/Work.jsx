@@ -54,19 +54,22 @@ export function Work({ scroller }) {
   // Warm the 3D up once the flight has finished loading (its downloads come
   // first), so it's ready by the time anyone scrolls down
   const ready = useFlight((s) => s.phase === 'ready')
+  const loaded = useFlight((s) => s.phase !== 'loading')
   useEffect(() => {
     if (!ready) return
     const warm = setTimeout(() => setWant3d(true), 1200)
     return () => clearTimeout(warm)
   }, [ready])
 
-  // Constellar's live price, the same endpoint the flight's card uses
+  // Constellar's live price, the same endpoint the flight's card uses.
+  // Asked for once the flight's loaded, so it doesn't hold that up
   useEffect(() => {
+    if (!loaded) return
     fetch('/api/steam')
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => d?.price?.final && setPrice(d.price.final))
       .catch(() => {})
-  }, [])
+  }, [loaded])
 
   const goTo = (k) => {
     const el = chapters.current[k]
