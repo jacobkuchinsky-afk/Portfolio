@@ -31,11 +31,11 @@ const approach = (v, target, dt) => {
 const axis = (neg, pos) => (held.has(pos) ? 1 : 0) - (held.has(neg) ? 1 : 0)
 const either = (a, b) => (held.has(a) || held.has(b) ? 1 : 0)
 
-export function setFlaps(step) {
+function setFlaps(step) {
   fly.flapDetent = Math.max(0, Math.min(FLAP_DETENTS.length - 1, fly.flapDetent + step))
 }
 
-export function toggleGear() {
+function toggleGear() {
   // Weight on the wheels: the gear won't come up on the ground (like the real lever lock)
   if (fly.gearDown && fly.wheelsDown > 0) return
   fly.gearDown = !fly.gearDown

@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { useFlight } from '../state/useFlight.js'
+import { useFlight, phases } from '../state/useFlight.js'
 import { sim, SHOT_TIME } from '../flight/sim.js'
 import { crashView } from '../scene/CameraRig.jsx'
 import { enemyView } from './Enemy.jsx'
@@ -79,7 +79,7 @@ const BURST = [
   }),
 ]
 const BURST_FRAME = 0.08 // seconds per burst frame
-const SHOWN = new Set(['shot', 'hit'])
+const SHOWN = phases('shot', 'hit')
 
 // A sprite centred on (x, y), in grid pixels
 function draw(ctx, sprite, x, y) {

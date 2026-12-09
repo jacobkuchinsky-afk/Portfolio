@@ -285,7 +285,7 @@ function Atmosphere({ hemi }) {
   return null
 }
 
-export function Lighting() {
+function Lighting() {
   const hemi = useRef()
   return (
     <>

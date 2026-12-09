@@ -1,6 +1,8 @@
 import { useEffect, useRef } from 'react'
-import { useFlight } from '../state/useFlight.js'
+import { useFlight, phases } from '../state/useFlight.js'
 import { SHOWCASE } from '../content/portfolio.js'
+
+const SHOWN = phases('slowmo', 'paused')
 
 // Scene 2's two portfolio cards, either side of the banked plane's raised
 // wing; the lever clipped to the screen's edge takes it on from there. <ShowcaseAnchor>
@@ -61,7 +63,7 @@ function Card({ item, index }) {
 export function Showcase() {
   const phase = useFlight((s) => s.phase)
   const ref = useRef(null)
-  const shown = phase === 'slowmo' || phase === 'paused'
+  const shown = SHOWN.has(phase)
 
   useEffect(() => {
     showcaseLayout.el = ref.current

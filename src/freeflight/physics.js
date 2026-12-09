@@ -29,7 +29,7 @@ import { terrainHeight } from './terrain.js'
 const G = 9.81
 const MASS = 200000
 const INERTIA = new THREE.Vector3(1.6e7, 4.4e7, 3.0e7) // roll, yaw, pitch (kg m²)
-export const CG = new THREE.Vector3(2, 5, 0) // model space: just ahead of the main gear
+const CG = new THREE.Vector3(2, 5, 0) // model space: just ahead of the main gear
 const S = 339 // wing area m²
 const SPAN = 51.7
 const CHORD = 7.7
@@ -81,7 +81,7 @@ const ENGINES = {
 
 // Space. The air (and the sky's colours) fade out over this band of height
 export const SPACE_FROM = 14000
-export const SPACE_TO = 24000
+const SPACE_TO = 24000
 const SPACE_G = 0.1 // of normal gravity, once it's space
 const SPACE_DRAG = 0.02 // 1/s
 const ROCKET = 6e6 // N: the boost, about 3 g on its own
@@ -99,7 +99,7 @@ const ROLL_ASSIST_TIME = 6 // ...this many seconds
 const RESCUE_PITCH = 0.14 // radians (8°)
 
 // How far into space a height is, 0 → 1, and back
-export const spaceAt = (alt) => clamp((alt - SPACE_FROM) / (SPACE_TO - SPACE_FROM), 0, 1)
+const spaceAt = (alt) => clamp((alt - SPACE_FROM) / (SPACE_TO - SPACE_FROM), 0, 1)
 export const altForSpace = (space) => SPACE_FROM + space * (SPACE_TO - SPACE_FROM)
 
 // The landing gear: where each tyre meets the ground (model space; set
@@ -140,7 +140,7 @@ const GEAR_SINK = 5.5 // ...though the gear takes this much (about 1100 ft/min)
 const STEP = 1 / 240
 
 // Where the runway starts, for spawning and resetting
-export const SPAWN = { x: -230, z: 0 }
+const SPAWN = { x: -230, z: 0 }
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v))
 const smoothstep = (a, b, x) => {
@@ -518,10 +518,6 @@ const e = new THREE.Euler()
 export function attitude() {
   e.setFromQuaternion(fly.q, 'YZX')
   return { yaw: e.y, pitch: e.z, roll: e.x }
-}
-export function bankAngle() {
-  e.setFromQuaternion(fly.q, 'YZX')
-  return e.x
 }
 export function heading() {
   tmp.fwd.copy(X).applyQuaternion(fly.q)

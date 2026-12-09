@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { sim } from '../flight/sim.js'
-import { useFlight } from '../state/useFlight.js'
+import { useFlight, phases } from '../state/useFlight.js'
 
 // Drives the named parts of the plane. Works the same for the stand-in and the
 // real trijet.glb, because both follow the naming contract in
@@ -38,6 +38,7 @@ const smooth = (t) => t * t * (3 - 2 * t)
 // plane pulls out of its dive). Each turns
 // about the hinge_axis in its glTF extras (model space; positive is trailing
 // edge down, or for the rudder toward the left wing)
+const ON_RUNWAY = phases('go', 'airborne')
 const SURFACES = ['Rudder', 'Elevator_L', 'Elevator_R']
 const hinge = new THREE.Quaternion()
 
@@ -133,7 +134,7 @@ export function useTrijetRig(rootRef, animations = []) {
     const t = sim.clock
     const engineRunning = Object.values(sim.engines).some((e) => e.started)
     const free = phase === 'free'
-    const onRunway = phase === 'go' || phase === 'takeoff' || phase === 'airborne' || free
+    const onRunway = ON_RUNWAY.has(phase) || free
     // No strobe flash frozen on screen in slow motion
     const strobePulse = sim.timeScale < 0.5 ? 1 : t % 1.2
     const levels = {

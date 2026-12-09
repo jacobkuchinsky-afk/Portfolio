@@ -4,7 +4,7 @@
 
 export const IDLE_N1 = 0.25
 export const START_X = -175 // where the plane sits, engines off, until MY PORTFOLIO goes on
-export const VR = 72 // rotation speed, m/s (~140 knots)
+const VR = 72 // rotation speed, m/s (~140 knots)
 const TAKEOFF_ACCEL = 21 // m/s², squeezed so the roll lasts ~5.5 s instead of ~40
 const START_RATE = 1.6 // how fast an engine spools from 0 to idle
 const PITCH_RATE = 0.07 // rad/s, about 4°/s like a real rotation

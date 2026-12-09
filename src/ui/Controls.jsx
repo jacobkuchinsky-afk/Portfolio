@@ -1,5 +1,5 @@
 import { Suspense, lazy, useEffect, useRef, useState } from 'react'
-import { useFlight } from '../state/useFlight.js'
+import { useFlight, phases } from '../state/useFlight.js'
 import { flipSwitch } from '../flight/flipSwitch.js'
 import { crashView } from '../scene/CameraRig.jsx'
 import { Clip } from './Clip.jsx'
@@ -27,10 +27,10 @@ const LEVER_LOOSE_MS = 280
 // Free flight: the lever is a thrust lever, and the flight displays clip
 // onto the bottom edge.
 
-const SWITCH_ON = new Set(['armed', 'go'])
-const LEVER_LOOSE = new Set(['boost', 'climb', 'flameout', 'drift', 'enemy', 'fire', 'shot', 'hit', 'fall', 'landing'])
-const RED_ON = new Set(['fire', 'shot'])
-const RED_LOOSE = new Set(['hit', 'fall', 'landing'])
+const SWITCH_ON = phases('armed', 'go')
+const LEVER_LOOSE = phases('boost', 'landing')
+const RED_ON = phases('fire', 'shot')
+const RED_LOOSE = phases('hit', 'landing')
 
 // How hard a clip rattles for the camera's shake (px per metre of jitter at the look point)
 const RATTLE = 5

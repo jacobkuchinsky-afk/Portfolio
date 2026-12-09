@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { useFlight } from '../state/useFlight.js'
+import { useFlight, BOOSTING } from '../state/useFlight.js'
 import { sim } from '../flight/sim.js'
 import { engineAudio } from '../audio/engineAudio.js'
 
@@ -30,7 +30,7 @@ export function Throttle() {
   const [percent, setPercent] = useState(0) // for screen readers only; the visuals update every frame
   const free = phase === 'free'
   const active = phase === 'paused' || free
-  const state = free ? 'free' : active ? 'idle' : phase === 'boost' || phase === 'climb' ? 'boost' : 'failed'
+  const state = free ? 'free' : active ? 'idle' : BOOSTING.has(phase) ? 'boost' : 'failed'
 
   // Locked in the BOOST detent; once the engines die the lever stays up, the thrust doesn't
   useEffect(() => {

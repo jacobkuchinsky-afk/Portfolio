@@ -1,6 +1,6 @@
 import { useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
-import { useFlight } from '../state/useFlight.js'
+import { useFlight, BOOSTING } from '../state/useFlight.js'
 import { sim, startEngine, isIdle, setThrust, stepSim, bankTimeScale, SLOW_FROM } from './sim.js'
 import { startBoost, flameout, boostTime, sinceFlameout, ROLL_OUT_TIME, SPACE_FROM, SPACE_TIME, COUGHS } from './sim.js'
 import { shoot, hit, crashTime, SHOT_TIME, HANG_TIME, FALL_TIME, TOUCHDOWN_AT, STOP_AT } from './sim.js'
@@ -71,7 +71,7 @@ export function FlightDirector() {
       }
     }
     if (phase === 'paused') unfreeze.current = 0
-    if (phase === 'boost' || phase === 'climb') {
+    if (BOOSTING.has(phase)) {
       if (sim.boostAt === null) {
         startBoost()
         engineAudio.boost()

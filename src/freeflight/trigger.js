@@ -1,4 +1,4 @@
-import { useFlight } from '../state/useFlight.js'
+import { useFlight, SCENE_5 } from '../state/useFlight.js'
 
 // The free-flight easter egg's secret handshake: Ctrl + Option + Shift + Y
 // (Ctrl + Alt + Shift + Y on Windows and Linux). Fn too, if you like:
@@ -11,7 +11,7 @@ import { useFlight } from '../state/useFlight.js'
 
 // Not while the flight's still loading, or while the ending is putting the
 // opening screen's pieces back in their places
-const BLOCKED = new Set(['loading', 'flight', 'fallout'])
+const BLOCKED = new Set(['loading', ...SCENE_5])
 
 let busy = false
 

@@ -117,7 +117,7 @@ function cliffFace() {
   }
   return face
 }
-export const CLIFF_FACE = cliffFace()
+const CLIFF_FACE = cliffFace()
 
 // The start: the right-hand edge of the screen, where the view stops
 // scrolling. An invisible wall there keeps him from backing off it

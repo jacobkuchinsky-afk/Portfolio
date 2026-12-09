@@ -13,7 +13,7 @@ import { engineAudio } from '../audio/engineAudio.js'
 // <Controls> rattles every clip that's on with the camera's shake.
 
 const SEAT_MS = 330 // into the spring, where it first reaches the edge: the click
-export const FALL_MS = 950
+const FALL_MS = 950
 
 const reducedMotion = typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
 

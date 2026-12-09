@@ -11,7 +11,7 @@ import { CHAPTERS } from './projects.js'
 
 export const scroll = { enter: 0, c: 0, live: true }
 
-export const chapterIndex = (id) => CHAPTERS.indexOf(id)
+const chapterIndex = (id) => CHAPTERS.indexOf(id)
 
 // Local progress of a chapter: 0 as it starts, 1 as it ends, clamped
 export const local = (c, id) => Math.min(1, Math.max(0, c - chapterIndex(id)))

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useFlight } from '../state/useFlight.js'
+import { useFlight, phases } from '../state/useFlight.js'
 import { assetUrl } from '../boot/assets.js'
 import { CONSTELLAR } from '../content/portfolio.js'
 
@@ -8,7 +8,7 @@ import { CONSTELLAR } from '../content/portfolio.js'
 // discount, when there's a sale) and a link to buy it. This is the card's
 // face; <GameCard3D> stands it in the world next to the plane.
 
-export const GAME_CARD_PHASES = new Set(['drift', 'enemy', 'fire'])
+export const GAME_CARD_PHASES = phases('drift', 'fire')
 
 // Fetched once, as the boost starts, so it's ready by the time the card shows
 let steam = null

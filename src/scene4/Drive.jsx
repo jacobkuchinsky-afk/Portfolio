@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { useFlight, SCENE_4 } from '../state/useFlight.js'
+import { useFlight, SCENE_4, SCENE_5, DRIVING, phases } from '../state/useFlight.js'
 import { BABO_STORY } from '../content/babo.js'
 import { bootScreen } from '../boot/bootScreen.js'
 
@@ -11,7 +11,7 @@ import { bootScreen } from '../boot/bootScreen.js'
 // Babo's photos are fetched as soon as scene 4 starts, while the dashboard
 // drops away, so the first load doesn't carry them.
 
-const ACTIVE = new Set(['course', 'babo', 'drive', 'flight', 'fallout'])
+const ACTIVE = phases('course', 'fallout')
 const touch = typeof window !== 'undefined' && window.matchMedia('(hover: none) and (pointer: coarse)').matches
 
 let loading = null
@@ -117,8 +117,8 @@ export function Drive() {
     engine.current?.setPhase(phase)
   }, [phase])
 
-  const flying = phase === 'flight' || phase === 'fallout' // the keys spin him (and keep saying so as they fade out)
-  const driving = phase === 'drive' || phase === 'flight'
+  const flying = SCENE_5.has(phase) // the keys spin him (and keep saying so as they fade out)
+  const driving = DRIVING.has(phase)
   return (
     <>
       <canvas ref={canvas} className={`drive${active ? ' is-on' : ''}`} aria-label="Babo's skatepark" role="img" />

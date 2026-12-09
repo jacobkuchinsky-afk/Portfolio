@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
-import { useFlight, SCENE_4 } from '../state/useFlight.js'
+import { useFlight, phases } from '../state/useFlight.js'
 import { sim, crashTime, STOP_AT } from '../flight/sim.js'
 
 // The end of scene 3: the plane skids right up to the runway camera until
@@ -10,7 +10,7 @@ import { sim, crashTime, STOP_AT } from '../flight/sim.js'
 // and scene 4 has the very image to carry on from (see Scene4.jsx).
 
 const SNAP_AT = STOP_AT + 0.45 // seconds after the hit: stopped and still, the frame's copied
-const SHOWN = new Set(['landing', ...SCENE_4])
+const SHOWN = phases('landing', 'fallout')
 
 // The overlay's canvas, and which crash it holds the copy for
 const snapshot = { canvas: null, hitAt: null }

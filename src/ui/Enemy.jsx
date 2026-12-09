@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { useFlight } from '../state/useFlight.js'
+import { useFlight, phases } from '../state/useFlight.js'
 import { assetUrl } from '../boot/assets.js'
 import { sim } from '../flight/sim.js'
 import { crashView } from '../scene/CameraRig.jsx'
@@ -20,7 +20,7 @@ import { crashView } from '../scene/CameraRig.jsx'
 const SRC = '/images/enemy.webp' // already turned to face left
 const SPRITE_W = 52
 const SPRITE_H = 60
-const SHOWN = new Set(['enemy', 'fire', 'shot', 'hit', 'fall'])
+const SHOWN = phases('enemy', 'fall')
 const ENTRY = 1.1 // seconds to fly in
 const CROSSING = 1.7 // seconds from top to bottom
 const MARGIN = 0.03 // of the screen's width, off the right edge
@@ -30,7 +30,7 @@ const RECOIL = 0.1 // seconds it's knocked back for when it fires
 export const enemyView = { muzzle: { x: 0, y: 0 }, scale: 1 }
 
 // How wide it is on a screen this wide, in CSS pixels: about a tenth, in whole sprite pixels
-export const enemyWidth = (screenWidth) => SPRITE_W * Math.max(1, Math.round((screenWidth * 0.1) / SPRITE_W))
+const enemyWidth = (screenWidth) => SPRITE_W * Math.max(1, Math.round((screenWidth * 0.1) / SPRITE_W))
 // The lane it patrols, measured from the right edge: the Constellar card keeps out of it
 export const enemyLane = (screenWidth) => enemyWidth(screenWidth) + screenWidth * MARGIN + 16
 

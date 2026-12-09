@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef } from 'react'
-import { useFlight, SCENE_4 } from '../state/useFlight.js'
+import { useFlight, SCENE_4, SCENE_5 } from '../state/useFlight.js'
 import { SoundToggle } from '../ui/SoundToggle.jsx'
 import { closeUpFrame } from '../ui/CloseUp.jsx'
 import { Drive, advance } from './Drive.jsx'
@@ -64,7 +64,7 @@ export function Scene4() {
   }, [])
 
   return (
-    <div className={`scene4${on ? ' is-on' : ''}${phase === 'flight' || phase === 'fallout' ? ' is-falling' : ''}`} aria-hidden={!on}>
+    <div className={`scene4${on ? ' is-on' : ''}${SCENE_5.has(phase) ? ' is-falling' : ''}`} aria-hidden={!on}>
       <canvas ref={background} className="scene4-bg" width={0} height={0} />
       <Drive />
       <SoundToggle />

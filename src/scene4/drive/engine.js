@@ -4,6 +4,7 @@ import { createBabo, drawBabo, wheelContact, TOP, BABO } from './babo.js'
 import { createSeesaw, createLoop } from './props.js'
 import { createLidarMap, createTracks, createShake } from './effects.js'
 import { createFloor } from './finale.js'
+import { DRIVING } from '../../state/useFlight.js'
 
 // Scene 4's drive: the skatepark builds itself in on the yellow, Babo drops
 // in from the ceiling at its right-hand end, "GO LEFT" fades in painted on
@@ -183,7 +184,7 @@ export function createDrive({ canvas, keys, story, nameplate, images, onBuilt, o
   const fresh = (dir) => [...held[dir]].some((who) => !fin.stale.has(who))
   const spinInput = () => (fresh('left') ? 1 : 0) - (fresh('right') ? 1 : 0)
   const press = (dir, who) => {
-    if (phase !== 'drive' && phase !== 'flight') return
+    if (!DRIVING.has(phase)) return
     held[dir].add(who)
     keys[dir].toggleAttribute('data-pressed', true)
   }
@@ -1029,7 +1030,7 @@ export function createDrive({ canvas, keys, story, nameplate, images, onBuilt, o
       }
       if (phase === 'babo' && !babo) dropBabo()
       if (phase === 'drive' && hint.at === null) layOutStart()
-      if (phase !== 'drive' && phase !== 'flight') releaseAll()
+      if (!DRIVING.has(phase)) releaseAll()
     },
     destroy() {
       cancelAnimationFrame(frame)

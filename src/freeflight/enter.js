@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { useFlight, SCENE_4 } from '../state/useFlight.js'
+import { useFlight, SCENE_4, phases } from '../state/useFlight.js'
 import { sim, resetSim, IDLE_N1, crashTime, TOUCHDOWN_AT } from '../flight/sim.js'
 import { planePose } from '../scene/Plane.jsx'
 import { crashView } from '../scene/CameraRig.jsx'
@@ -23,8 +23,8 @@ import { fly, place, spawnOnRunway, FLAP_DETENTS, altForSpace } from './physics.
 // Pressed again, it's back to the boarding pass, as at the end of the flight.
 
 const KNIFE_EDGE = 0.8 // radians of bank (about 45°) that count as a knife edge
-const ON_THE_WAY_UP = new Set(['go', 'takeoff', 'airborne', 'slowmo', 'paused', 'boost', 'climb'])
-const FALLING = new Set(['shot', 'hit', 'fall', 'landing'])
+const ON_THE_WAY_UP = phases('go', 'climb')
+const FALLING = phases('shot', 'landing')
 
 // Shared with the 3D and the dashboard while flying
 export const freeFlight = { onRespawn: null, toggleHelp: null }

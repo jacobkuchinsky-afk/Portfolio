@@ -7,7 +7,7 @@
 // · link (optional). Where they sit along the course is set in
 // src/scene4/drive/course.js (STORY_X): one place per panel.
 
-export const BABO_REPO = 'https://github.com/jacobkuchinsky-afk/Babo'
+const BABO_REPO = 'https://github.com/jacobkuchinsky-afk/Babo'
 
 export const BABO_STORY = [
   {
