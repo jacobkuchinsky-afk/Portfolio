@@ -894,6 +894,12 @@ button {
   height: 100%;
   object-fit: cover;
 }
+/* A video is shown whole, like a screen set into the poster: its captions
+   carry the story, and no one crop suits a top that's 3:1 on a desktop and
+   about 1.4:1 on a phone */
+.card-media.is-video > video {
+  object-fit: contain;
+}
 .card-index {
   position: absolute;
   top: 10px;
