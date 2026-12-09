@@ -3,35 +3,33 @@
 // Each is a poster: its media fills the top, cut to the card's shape, and a
 // band under it holds the title, the tagline, two numbers and the link.
 //
-// media:   'cutout' (a product shot on transparency, stood on `backdrop`) or
-//          'video' (muted and looping while the cards are up; `poster` shows
-//          until it plays). Small files from scripts/optimize-assets.mjs.
-//          size is the file's [width, height] in pixels.
-// sticker: an optional label slapped across the media's bottom edge, with a
-//          short one for narrow cards.
+// media:   'image' or 'video' (muted and looping while the cards are up;
+//          `poster` shows until it plays), cropped to fill the card's top.
+//          backdrop is the colour behind it while it loads. Small files from
+//          scripts/optimize-assets.mjs; size is the file's [width, height].
+// eyebrow: an optional line over the title.
 // link:    opens in a new tab; null shows the note instead.
 export const SHOWCASE = [
   {
     title: 'Peel',
-    sticker: { full: 'My biggest project to date', short: 'Biggest project yet' },
+    eyebrow: 'My biggest project to date',
     tagline: 'A home assistant you customize with your own tools.',
     stats: [
       { value: '3', label: 'AI models, all local' },
       { value: '24', label: 'tools, plus your own' },
     ],
     media: {
-      kind: 'cutout',
-      src: '/images/peel.webp',
-      size: [327, 400],
-      backdrop: '#ffd84d',
-      alt: 'A 3D render of Peel: a round black speaker with wavy ridges, a red ring round its middle and a banana-peel logo',
+      kind: 'image',
+      src: '/images/peel-exploded.webp',
+      size: [1000, 417],
+      backdrop: '#080702',
+      alt: 'Peel taken apart in mid-air: its Raspberry Pi, its own circuit board, the ridged shell with the banana-peel logo, and the light ring',
     },
     link: null,
     note: 'On sale soon',
   },
   {
     title: 'Banana\u00adVinci', // soft hyphen: on a narrow card it breaks as Banana-/Vinci
-    sticker: null,
     tagline: 'A video editor an AI edits alongside you.',
     stats: [
       { value: '0.2 s', label: 'for an AI’s edit to show' },

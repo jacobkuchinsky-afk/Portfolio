@@ -60,9 +60,10 @@ const TEXTURES = [
   { src: 'assets-src/images/babo-story/broken-wire.jpg', out: 'public/images/babo-story/broken-wire.webp', quality: 80, width: 520 },
   // A route-planning view of the whole first floor (Jacob's call to show it)
   { src: 'assets-src/images/babo-story/plan.png', out: 'public/images/babo-story/plan.webp', lossless: true },
-  // Scene 2: Peel's card. Jacob's render of the speaker (PeelWebsite's
-  // design/brand/device), a cutout shown up to ~160 CSS px tall
-  { src: 'assets-src/images/peel-speaker.png', out: 'public/images/peel.webp', quality: 82, width: 327 },
+  // Scene 2: Peel's card. The middle of PeelWebsite's exploded view
+  // (scenes/blowout, 4.3 s in, wide shot), cropped and lifted 1.5x; shown
+  // across the card's top, up to ~400 CSS px wide
+  { src: 'assets-src/images/peel-exploded.png', out: 'public/images/peel-exploded.webp', quality: 80, width: 1000 },
 ]
 const ONLY = process.env.ONLY
 

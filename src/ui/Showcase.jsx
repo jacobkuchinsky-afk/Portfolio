@@ -70,12 +70,7 @@ function Card({ item, index, shown, near }) {
         </span>
       </div>
       <div className="card-body">
-        {item.sticker && (
-          <p className="card-sticker">
-            <span className="is-full">{item.sticker.full}</span>
-            <span className="is-short">{item.sticker.short}</span>
-          </p>
-        )}
+        {item.eyebrow && <p className="card-eyebrow">{item.eyebrow}</p>}
         <h2 className="card-title">{item.title}</h2>
         <p className="card-tagline">{item.tagline}</p>
         <ul className="card-stats">
