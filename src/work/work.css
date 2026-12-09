@@ -492,3 +492,21 @@
   width: 18px;
   height: 18px;
 }
+/* Phones: under the pass, beside the taped photo, darker and a line each so
+   it reads at a small size */
+.scratch-narrow .scratch--down {
+  align-items: flex-end;
+  white-space: normal;
+  font-size: 18px;
+  line-height: 1;
+  color: rgba(74, 52, 8, 0.82);
+}
+.scratch-narrow .scratch--down > span > span {
+  display: block;
+}
+.scratch-narrow .scratch--pass {
+  color: rgba(74, 52, 8, 0.82);
+}
+.scratch-narrow .scratch-arrow {
+  stroke: rgba(74, 52, 8, 0.75);
+}

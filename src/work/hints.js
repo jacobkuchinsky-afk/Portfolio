@@ -29,7 +29,7 @@ export function scratchHints(boot) {
 
   const down = document.createElement('div')
   down.className = 'scratch scratch--down'
-  down.innerHTML = '<span>condensed: a quick walk through my work</span>'
+  down.innerHTML = '<span><span>condensed:</span> <span>a quick walk through my work</span></span>'
   down.append(arrow('M60 6 C 52 30, 70 44, 60 76 M 48 64 L 60 80 L 72 64', 'scratch-arrow scratch-arrow--down'))
 
   boot.append(pass, down)
@@ -48,9 +48,13 @@ export function scratchHints(boot) {
       pass.style.left = 'auto'
       pass.style.right = `${Math.max(10, innerWidth - r.right + 6)}px`
       pass.style.top = `${top - pass.offsetHeight - 2}px`
-      down.style.left = 'auto'
-      down.style.right = `${Math.max(10, innerWidth - r.right + 6)}px`
-      down.style.top = `${top + r.height + 4}px`
+      // clear of the taped photo, which hangs off the pass's bottom-left
+      const photo = document.querySelector('.taped')?.getBoundingClientRect()
+      const left = photo?.width ? photo.right + 10 : r.left + 8
+      down.style.right = 'auto'
+      down.style.left = `${left}px`
+      down.style.maxWidth = `${Math.max(120, r.right - 6 - left)}px`
+      down.style.top = `${top + r.height + 6}px`
     } else {
       pass.style.right = down.style.right = 'auto'
       down.style.left = down.style.top = ''
