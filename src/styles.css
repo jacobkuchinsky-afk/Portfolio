@@ -784,21 +784,72 @@ button {
 }
 
 .card {
+  --in-l: 0px; /* set by <ShowcaseAnchor>: the upright rectangle inside the leaning shape */
+  --in-r: 0px;
   position: absolute;
   left: 0;
   top: 0;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  /* Sized by <ShowcaseAnchor>, so its content can ask how much room there is */
+  container: card / size;
   opacity: 0;
   visibility: hidden;
-  transition: opacity 0.45s, visibility 0.45s;
+  transition:
+    opacity 0.45s,
+    visibility 0.45s,
+    clip-path 0s 0.45s;
+}
+
+/* The wing slices them open: each card wipes out from its wing side, its
+   picture sliding the last few pixels with it. (Out is just a fade: leaving
+   shouldn't take as long as arriving.) The clip leaves room round the
+   edges for the outline and the hard shadow */
+/* The left card's wing side is its right edge; the right card's, its left */
+.card.is-left {
+  --slide: 28px;
+  clip-path: inset(-12px -12px -12px 100%);
+}
+.card.is-right {
+  --slide: -28px;
+  clip-path: inset(-12px 100% -12px -12px);
 }
 .showcase.is-shown .card {
   opacity: 1;
   visibility: visible;
   pointer-events: auto;
-  transition-duration: 0.9s;
+  clip-path: inset(-12px);
+  transition:
+    opacity 0.25s,
+    visibility 0s,
+    clip-path 0.85s var(--ease-out);
 }
 .showcase.is-shown .card.is-right {
-  transition-delay: 0.18s;
+  transition-delay: 0.14s;
+}
+.card-media > img,
+.card-media > video {
+  translate: var(--slide) 0;
+  transition: translate 0s 0.45s;
+}
+.showcase.is-shown .card-media > img,
+.showcase.is-shown .card-media > video {
+  translate: 0 0;
+  transition: translate 1.1s var(--ease-out);
+}
+.showcase.is-shown .card.is-right .card-media > * {
+  transition-delay: 0.14s;
+}
+@media (prefers-reduced-motion: reduce) {
+  .card.is-left,
+  .card.is-right,
+  .showcase.is-shown .card {
+    clip-path: none;
+  }
+  .card-media > img,
+  .card-media > video {
+    translate: none;
+  }
 }
 
 .card-frame {
@@ -807,12 +858,10 @@ button {
   width: 100%;
   height: 100%;
   overflow: visible;
+  pointer-events: none;
 }
 .card-fill {
   fill: #fffcf3;
-  stroke: var(--ink-line);
-  stroke-width: 3;
-  stroke-linejoin: round;
 }
 .card-shadow {
   fill: var(--ink-line);
@@ -821,138 +870,145 @@ button {
   stroke-linejoin: round;
   transform: translate(0, 7px);
 }
-
-.card-body {
-  position: absolute;
-  top: 3px;
-  bottom: 3px;
-  display: flex;
-  flex-direction: column;
-  /* The card's height comes from the wing, not the content: centre it */
-  justify-content: center;
-  gap: 10px;
-  /* Sized by <ShowcaseAnchor>, so its content can ask how much room there is */
-  container-type: size;
-  min-width: 0;
-  padding: 12px 14px 16px;
+.card-line {
+  fill: none;
+  stroke: var(--ink-line);
+  stroke-width: 3;
+  stroke-linejoin: round;
 }
 
-.card-head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 12px;
-  flex: none;
-  padding-bottom: 8px;
-  border-bottom: 2px solid var(--ink-line);
-}
-.card-head h2 {
-  margin: 0;
-  min-width: 0;
-  overflow-wrap: break-word;
-  color: var(--ink-line);
-  font-size: clamp(16px, 2.3dvh, 21px);
-  font-weight: 800;
-  line-height: 1.15;
-}
-.card-index {
-  flex: none;
-  color: #8a5f00;
-  font-size: 13px;
-  font-weight: 800;
-  letter-spacing: 0.12em;
-}
+/* ----- The poster's top: media across the whole card, cut to its shape ----- */
 
-/* On short screens the image gives up height first, so the text always shows */
-.card-image {
-  display: block;
-  flex: 0 1 auto;
-  min-height: 40px;
-  width: 100%;
-  aspect-ratio: 2 / 1;
-  object-fit: cover;
-  border: 2px solid var(--ink-line);
-  border-radius: 6px;
-  background: #e9e3d3;
-}
-/* A product shot on transparency: whole, unframed, standing on the card */
-.card-image.is-cutout {
-  align-self: center;
-  width: auto;
-  max-width: 100%;
-  height: min(160px, 18dvh);
+.card-media {
+  position: relative;
   min-height: 0;
-  aspect-ratio: auto;
-  object-fit: contain;
-  border: 0;
-  border-radius: 0;
-  background: none;
+  overflow: hidden;
+  border-bottom: 3px solid var(--ink-line);
+  background: var(--backdrop, var(--ink-line));
 }
-.card-kicker {
-  flex: none;
-  margin: -2px 0 0;
-  text-wrap: balance;
-  color: #8a5f00;
-  font-size: 12px;
+.card-media > video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+/* The speaker stood on its colour, whole */
+.card-media.is-cutout > img {
+  position: absolute;
+  left: 0;
+  top: 8%;
+  width: 100%;
+  height: 70%;
+  object-fit: contain;
+}
+/* Slapped across the line between the media and the band, so it takes
+   nothing off the picture */
+.card-sticker {
+  position: absolute;
+  left: 8px;
+  top: 0;
+  max-width: calc(100% - 16px);
+  translate: 0 -50%;
+  margin: 0;
+  padding: 5px 9px 4px;
+  border: 2px solid var(--ink-line);
+  border-radius: 4px;
+  background: #fffcf3;
+  box-shadow: 0 3px 0 var(--ink-line);
+  rotate: -4deg;
+  color: var(--ink-line);
+  font-size: 11px;
   font-weight: 800;
-  letter-spacing: 0.12em;
+  letter-spacing: 0.1em;
+  line-height: 1.2;
   text-transform: uppercase;
 }
-.card-note {
-  flex: none;
+.card-sticker .is-short {
+  display: none;
+}
+.card-index {
+  position: absolute;
+  top: 10px;
+  right: calc(var(--in-r) + 6px);
+  color: var(--ink-line);
+  font-family: 'Permanent Marker', var(--sans);
+  font-size: 18px;
+  line-height: 1;
+}
+.card-media.is-video .card-index {
+  color: #fffcf3;
+}
+
+/* ----- The band under it ----- */
+
+.card-body:has(.card-sticker) {
+  padding-top: 22px;
+}
+.card-body {
+  /* Positioned, so it paints over the paper (an absolute <svg> under it) and
+     the sticker can sit on its top edge */
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  /* Its own width decides how squeezed it is: on a steep card it's far
+     narrower than the card */
+  container: band / inline-size;
+  min-width: 0;
+  margin: 0 var(--in-r) 0 var(--in-l);
+  padding: 12px 12px 18px;
+}
+.card-title {
   margin: 0;
+  color: var(--ink-line);
+  font-family: 'Permanent Marker', var(--sans);
+  font-size: clamp(28px, 4.4dvh, 42px);
+  font-weight: 400;
+  line-height: 1;
+  hyphens: manual;
+}
+.card-tagline {
+  margin: 0;
+  color: var(--ink-line);
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.3;
+  text-wrap: balance;
+}
+.card-stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin: 2px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.card-stats li {
+  color: #6e6552;
+  font-size: 12px;
+  line-height: 1.25;
+}
+.card-stats strong {
+  display: block;
+  margin-bottom: 2px;
+  color: var(--ink-line);
+  font-size: 26px;
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.card-note {
+  margin: 2px 0 0;
   text-wrap: balance;
   color: #6e6552;
   font-size: 13px;
   font-style: italic;
 }
-/* Squeezed between the wing and the screen's edge (phones): the one-line
-   version of the text, and no kicker */
-.card-text .is-short {
-  display: none;
-}
-/* No room for a picture worth seeing once the text is in: leave it out */
-@container (min-width: 201px) and (max-height: 360px) {
-  .card-image.is-cutout {
-    display: none;
-  }
-}
-@container (max-width: 200px) and (max-height: 290px) {
-  .card-image.is-cutout {
-    display: none;
-  }
-}
-@container (max-width: 200px) {
-  .card-index,
-  .card-kicker,
-  .card-text .is-full {
-    display: none;
-  }
-  .card-text .is-short {
-    display: block;
-  }
-}
-
-.card-text {
-  /* The text never gives up height: the image does (above) */
-  flex: none;
-  min-height: 3.6em;
-  overflow-y: auto;
-  padding: 8px 10px;
-  border: 2px solid var(--ink-line);
-  border-radius: 6px;
-  background: #f5efe0;
-}
-.card-text p {
-  margin: 0;
-  color: #3d3626;
-  font-size: 14px;
-  line-height: 1.45;
-}
 
 .card-link {
   align-self: flex-start;
-  flex: none;
+  margin-top: 2px;
   padding: 8px 16px;
   border: 2px solid var(--ink-line);
   border-radius: 8px;
@@ -964,8 +1020,10 @@ button {
   text-decoration: none;
   transition: transform 0.1s, box-shadow 0.1s, background-color 0.15s;
 }
-.card-link:hover {
-  background: #ffe680;
+@media (hover: hover) and (pointer: fine) {
+  .card-link:hover {
+    background: #ffe680;
+  }
 }
 .card-link:active {
   transform: translateY(3px);
@@ -976,40 +1034,63 @@ button {
   outline-offset: 4px;
 }
 
-@media (max-width: 600px), (max-height: 560px) {
+/* ----- Squeezed: between the wing and the screen's edge (phones) ----- */
+
+@container card (max-width: 220px) {
+  .card-index {
+    display: none;
+  }
+}
+@container band (max-width: 280px) {
+  .card-sticker .is-full {
+    display: none;
+  }
+  .card-sticker .is-short {
+    display: inline;
+  }
+}
+@container band (max-width: 190px) {
   .card-body {
     gap: 7px;
-    padding: 8px 10px 12px;
+    padding: 9px 8px 14px;
   }
-  .card-head {
-    gap: 6px;
-    padding-bottom: 5px;
+  .card-title {
+    font-size: 22px;
   }
-  .card-head h2 {
-    font-size: 14px;
+  .card-tagline {
+    font-size: 12px;
   }
-  .card-index {
-    font-size: 11px;
+  .card-stats {
+    grid-template-columns: 1fr;
   }
-  .card-kicker {
-    font-size: 10px;
-    letter-spacing: 0.08em;
+  .card-stats li + li {
+    display: none;
   }
+  .card-stats strong {
+    font-size: 20px;
+  }
+  .card-stats li,
   .card-note {
     font-size: 11px;
   }
-  .card-text {
-    padding: 5px 7px;
-  }
-  .card-text p {
-    font-size: 12px;
-    line-height: 1.35;
+  .card-sticker {
+    left: 4px;
+    max-width: calc(100% - 8px);
+    padding: 3px 5px;
+    font-size: 9px;
+    letter-spacing: 0.06em;
   }
   .card-link {
     align-self: stretch;
     padding: 5px 8px;
     font-size: 12px;
     text-align: center;
+  }
+}
+/* Short too (landscape phones): the numbers give way to the media */
+@container card (max-height: 300px) {
+  .card-stats {
+    display: none;
   }
 }
 

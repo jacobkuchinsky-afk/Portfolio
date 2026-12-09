@@ -3,51 +3,88 @@ import { useFlight, phases } from '../state/useFlight.js'
 import { SHOWCASE } from '../content/portfolio.js'
 
 const SHOWN = phases('slowmo', 'paused')
+// From the takeoff roll the cards are coming: start fetching their video
+const NEAR = phases('takeoff', 'paused')
 
 // Scene 2's two portfolio cards, either side of the banked plane's raised
 // wing; the lever clipped to the screen's edge takes it on from there. <ShowcaseAnchor>
-// (inside the canvas) positions the cards and cuts their inner sides along
-// the wing every frame, writing straight to these elements.
+// (inside the canvas) positions the cards and cuts them along the wing every
+// frame, writing straight to these elements. Each is a poster: media on top,
+// cut to the card's shape, and a band under it. They open from the wing's
+// side, as if it sliced them open (styles.css).
 export const showcaseLayout = { el: null, cards: [] }
 
-function Card({ item, index }) {
+function Media({ media, shown, near }) {
+  const video = useRef(null)
+
+  useEffect(() => {
+    const v = video.current
+    if (!v) return
+    if (shown) v.play().catch(() => {}) // muted, so allowed; a refusal leaves the poster up
+    else v.pause()
+  }, [shown])
+
+  if (media.kind === 'video') {
+    return (
+      <video
+        ref={video}
+        src={media.src}
+        poster={media.poster}
+        width={media.size[0]}
+        height={media.size[1]}
+        muted
+        loop
+        playsInline
+        preload={near ? 'auto' : 'none'}
+        aria-label={media.alt}
+      />
+    )
+  }
+  return (
+    <img src={media.src} width={media.size[0]} height={media.size[1]} alt={media.alt} decoding="async" />
+  )
+}
+
+function Card({ item, index, shown, near }) {
   const register = (root) => {
     if (!root) return void (showcaseLayout.cards[index] = null)
     showcaseLayout.cards[index] = {
       root,
-      svg: root.querySelector('svg'),
+      svgs: root.querySelectorAll('svg'),
       paths: root.querySelectorAll('path'),
-      body: root.querySelector('.card-body'),
+      media: root.querySelector('.card-media'),
     }
   }
+  const { media } = item
   return (
     <article ref={register} className={`card is-${index === 0 ? 'left' : 'right'}`}>
-      {/* Outline and hard shadow follow the card's shape, which is cut along the wing */}
+      {/* The card's shape (cut along the wing): hard shadow and paper under everything... */}
       <svg className="card-frame" preserveAspectRatio="none" aria-hidden="true">
         <path className="card-shadow" />
         <path className="card-fill" />
       </svg>
+      <div className={`card-media is-${media.kind}`} style={{ '--backdrop': media.backdrop }}>
+        <Media media={media} shown={shown} near={near} />
+        <span className="card-index" aria-hidden="true">
+          0{index + 1}
+        </span>
+      </div>
       <div className="card-body">
-        <header className="card-head">
-          <h2>{item.title}</h2>
-          <span className="card-index">0{index + 1}</span>
-        </header>
-        <p className="card-kicker">{item.kicker}</p>
-        {item.image && (
-          <img
-            className={`card-image${item.cutout ? ' is-cutout' : ''}`}
-            src={item.image}
-            width={item.imageSize[0]}
-            height={item.imageSize[1]}
-            alt={item.imageAlt}
-            loading="lazy"
-            decoding="async"
-          />
+        {item.sticker && (
+          <p className="card-sticker">
+            <span className="is-full">{item.sticker.full}</span>
+            <span className="is-short">{item.sticker.short}</span>
+          </p>
         )}
-        <div className="card-text">
-          <p className="is-full">{item.text}</p>
-          <p className="is-short">{item.short}</p>
-        </div>
+        <h2 className="card-title">{item.title}</h2>
+        <p className="card-tagline">{item.tagline}</p>
+        <ul className="card-stats">
+          {item.stats.map((stat) => (
+            <li key={stat.label}>
+              <strong>{stat.value}</strong> {stat.label}
+            </li>
+          ))}
+        </ul>
         {item.link ? (
           <a className="card-link" href={item.link.href} target="_blank" rel="noopener noreferrer">
             {item.link.label}
@@ -56,6 +93,10 @@ function Card({ item, index }) {
           <p className="card-note">{item.note}</p>
         )}
       </div>
+      {/* ...and its outline over the top, so the media's edges get the ink line too */}
+      <svg className="card-frame is-over" preserveAspectRatio="none" aria-hidden="true">
+        <path className="card-line" />
+      </svg>
     </article>
   )
 }
@@ -64,6 +105,7 @@ export function Showcase() {
   const phase = useFlight((s) => s.phase)
   const ref = useRef(null)
   const shown = SHOWN.has(phase)
+  const near = NEAR.has(phase)
 
   useEffect(() => {
     showcaseLayout.el = ref.current
@@ -73,7 +115,7 @@ export function Showcase() {
   return (
     <div ref={ref} className={`showcase${shown ? ' is-shown' : ''}`} aria-hidden={!shown}>
       {SHOWCASE.slice(0, 2).map((item, i) => (
-        <Card key={i} item={item} index={i} />
+        <Card key={i} item={item} index={i} shown={shown} near={near} />
       ))}
     </div>
   )

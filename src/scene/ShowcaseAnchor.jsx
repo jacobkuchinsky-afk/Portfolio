@@ -107,8 +107,11 @@ function place(card, top, bottom, xs) {
   s.height = `${h}px`
   const ys = [0, 0, h, h]
   const d = `M${xs.map((x, i) => `${(x - x0).toFixed(1)},${ys[i]}`).join('L')}Z`
-  card.svg.setAttribute('viewBox', `0 0 ${w} ${h}`)
+  for (const svg of card.svgs) svg.setAttribute('viewBox', `0 0 ${w} ${h}`)
   for (const path of card.paths) path.setAttribute('d', d)
-  card.body.style.left = `${Math.max(xs[0], xs[3]) - x0 + STROKE}px`
-  card.body.style.right = `${x0 + w - Math.min(xs[1], xs[2]) + STROKE}px`
+  // The media spans the whole card from its top-left corner, cut to its shape
+  card.media.style.clipPath = `path('${d}')`
+  // Where the upright rectangle inside the leaning shape starts and ends: the band and sticker keep to it
+  s.setProperty('--in-l', `${Math.max(xs[0], xs[3]) - x0 + STROKE}px`)
+  s.setProperty('--in-r', `${x0 + w - Math.min(xs[1], xs[2]) + STROKE}px`)
 }
