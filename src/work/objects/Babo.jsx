@@ -65,10 +65,13 @@ export function Babo() {
     const t = state.clock.elapsedTime
     const c = cursor()
     const f = local(c, 'babo')
-    // out during his chapter (the table has him at the front, square to the
-    // world, so his +x is the world's), then back into his place as it ends
+    // He drives out forward in his chapter (the table has him at the front,
+    // square to the world, so his -x is the world's) and stays out as the
+    // table carries him round. He only rolls back into his place once he's
+    // gone round out of sight behind the copy, so nobody sees him reverse.
     let out = 0
-    if (c > 1.9 && c < 3.1) out = easeInOut(smooth(0.14, 0.66, f)) * (1 - easeInOut(smooth(0.8, 0.98, f)))
+    if (c > 1.9 && c < 3.5) out = easeInOut(smooth(0.14, 0.66, f))
+    if (c >= 3.5 && c < 3.7) out = 1 - smooth(3.5, 3.7, c)
     const s = state0.current
     const x = -out * DRIVE // he faces left, as in the flight's scene 4
     const vNew = dt > 0 ? (x - s.x) / dt : 0

@@ -95,7 +95,7 @@ export function Constellar() {
     anchor.current.rotation.z = d.tilt
 
     // Play only while it's anywhere near being looked at
-    const near = scroll.enter > 0.5 && c > 0.4 && c < 4.6
+    const near = scroll.enter > 0.5 && c > 2.55 && c < 4.45
     if (near && !playing.current) {
       playing.current = true
       video.play().then(() => (screen.current.material.map = tex), () => (playing.current = false))

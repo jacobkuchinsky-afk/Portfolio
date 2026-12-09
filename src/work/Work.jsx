@@ -161,7 +161,7 @@ export function Work({ scroller }) {
         <footer ref={ref(PROJECTS.length + 1)} className={`work-ch work-ch--end${active === PROJECTS.length + 1 ? ' is-active' : ''}`}>
           <div className="work-copy">
             <p className="work-eyebrow">That’s the short version</p>
-            <h2 className="work-heading">Let’s build something.</h2>
+            <h2 className="work-heading">I’d love to connect.</h2>
             <p className="work-contact">
               <a className="work-email" href={`mailto:${EMAIL}`}>
                 {EMAIL}

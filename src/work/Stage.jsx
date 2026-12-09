@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
-import { ContactShadows } from '@react-three/drei'
+import { ContactShadows, PerformanceMonitor } from '@react-three/drei'
 import * as THREE from 'three'
 import { scroll, smooth } from './scroll.js'
 import { CHAPTERS } from './projects.js'
@@ -81,7 +81,7 @@ function Director() {
       vA.sub(lA).multiplyScalar(back).add(lA)
     }
     // Babo's shot rides along with him
-    const follow = i === 2 ? 1 : 0
+    const follow = i === 2 ? 1 - w : 0
     const dx = (scroll.baboX ?? 0) * follow * 0.9
     vA.x += dx
     lA.x += dx
@@ -195,8 +195,8 @@ function Turntable() {
   return (
     <group ref={g} name="table">
       <Table />
-      <ContactShadows position={[0, 0.071, 0]} scale={6} resolution={1024} blur={2} far={0.8} opacity={0.5} color="#3a2604" frames={Infinity} />
-      <Peel />
+      {!OFF.includes('contact') && <ContactShadows position={[0, 0.071, 0]} scale={6} resolution={512} blur={2} far={0.8} opacity={0.5} color="#3a2604" frames={Infinity} />}
+      {!OFF.includes('peel') && <Peel />}
       <Babo />
       <Constellar />
       <BananaVinci />
@@ -205,6 +205,32 @@ function Turntable() {
 }
 
 // Draw only while the section's on screen and the opening hasn't boarded
+// Dev only: ?work-off=contact,shadow,peel,video,labels switches parts off, and
+// window.__work.stage times frames, to see what each one costs
+const OFF = import.meta.env.DEV ? new URLSearchParams(location.search).get('work-off')?.split(',') ?? [] : []
+function Probe() {
+  const get = useThree((s) => s.get)
+  useEffect(() => {
+    if (!import.meta.env.DEV) return
+    window.__work = window.__work ?? {}
+    window.__work.stage = {
+      // ms per frame (the frame's JS and its draw, waited out), over n frames
+      time(n = 60) {
+        const s = get()
+        const gl = s.gl.getContext()
+        const t0 = performance.now()
+        for (let i = 0; i < n; i++) {
+          s.advance(performance.now())
+          gl.finish()
+        }
+        return +((performance.now() - t0) / n).toFixed(2)
+      },
+      calls: () => get().gl.info.render,
+    }
+  }, [get])
+  return null
+}
+
 function Gate() {
   const { invalidate } = useThree()
   useEffect(() => {
@@ -221,17 +247,21 @@ function Gate() {
 }
 
 export default function Stage() {
-  const dpr = useMemo(() => Math.min(devicePixelRatio, 1.75), [])
+  // Full sharpness by default; steps down only on a machine that can't keep up
+  const top = useMemo(() => (OFF.includes('dpr') ? 1 : Math.min(devicePixelRatio, 1.75)), [])
+  const [dpr, setDpr] = useState(top)
   return (
     <Canvas
       frameloop="demand"
-      shadows={{ type: THREE.PCFShadowMap }}
+      shadows={OFF.includes('shadow') ? false : { type: THREE.PCFShadowMap }}
       dpr={dpr}
       camera={{ fov: 30, near: 0.05, far: 80, position: SHOTS.line.pos }}
       gl={{ alpha: true, antialias: true, powerPreference: 'high-performance', toneMapping: THREE.NeutralToneMapping, toneMappingExposure: 1.02 }}
       style={{ position: 'absolute', inset: 0 }}
     >
+      <PerformanceMonitor onDecline={() => setDpr(Math.min(top, 1.25))} onIncline={() => setDpr(top)} />
       <Gate />
+      <Probe />
       <Director />
       <Lights />
       <Floor />
