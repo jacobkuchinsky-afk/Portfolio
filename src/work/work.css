@@ -1,0 +1,494 @@
+/* The condensed portfolio (src/work/), under the opening on #boot. */
+
+@font-face {
+  font-family: 'Permanent Marker';
+  src: url('/fonts/permanent-marker.woff2') format('woff2');
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Caveat Hint';
+  src: url('/fonts/caveat-hint.woff2') format('woff2');
+  font-weight: 500;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Ubuntu';
+  src: url('/fonts/ubuntu-400.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Ubuntu';
+  src: url('/fonts/ubuntu-700.woff2') format('woff2');
+  font-weight: 700;
+  font-display: swap;
+}
+
+/* #boot scrolls; its painted background stays put behind everything */
+#boot.has-work {
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+#boot.has-work::-webkit-scrollbar {
+  display: none;
+}
+
+.work-root {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  width: 100%;
+  --ink: #2a2416;
+  --ink-2: rgba(42, 36, 22, 0.72);
+  --ink-3: rgba(42, 36, 22, 0.5);
+  --groove: rgba(120, 84, 12, 0.42);
+  --catch: rgba(255, 251, 228, 0.6);
+  --gutter: clamp(20px, 6vw, 104px);
+  --copy-w: min(30rem, 38vw);
+  color: var(--ink);
+  font-family: 'Ubuntu', system-ui, sans-serif;
+  /* the 3D sits right of the copy */
+}
+
+.work {
+  position: relative;
+}
+
+/* ---------- The stage: one screen, stuck while the chapters scroll over it ---------- */
+
+.work-stage {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  height: 100dvh;
+  pointer-events: none;
+}
+.work-stage canvas {
+  display: block;
+}
+/* The 3D fades out behind the copy, so a project turning past never sits
+   under the words */
+.work-stage > div {
+  -webkit-mask-image: linear-gradient(to right, transparent 0, transparent 37%, #000 45%);
+  mask-image: linear-gradient(to right, transparent 0, transparent 37%, #000 45%);
+}
+.work-chapters {
+  position: relative;
+  margin-top: -100vh;
+  margin-top: -100dvh;
+}
+
+.work-ch {
+  position: relative;
+  height: 240vh;
+}
+.work-ch--line {
+  height: 170vh;
+}
+.work-ch--end {
+  height: 150vh;
+}
+/* Each chapter's copy holds still while its 3D plays */
+.work-copy {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  height: 100dvh;
+  width: calc(var(--copy-w) + var(--gutter));
+  padding: 0 0 0 var(--gutter);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  box-sizing: border-box;
+}
+
+/* ---------- Type ---------- */
+
+.work-eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 14px;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--ink-2);
+}
+.work-num {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+.work-status {
+  padding: 3px 9px 2px;
+  border: 1.5px solid currentColor;
+  border-radius: 999px;
+  font-size: 12px;
+}
+.work-heading {
+  margin: 0 0 28px;
+  font-family: 'Permanent Marker', 'Ubuntu', sans-serif;
+  font-weight: 400;
+  font-size: clamp(32px, 3.1vw, 54px);
+  line-height: 1.02;
+  letter-spacing: -0.005em;
+}
+.work-title {
+  margin: 0 0 16px;
+  font-family: 'Permanent Marker', 'Ubuntu', sans-serif;
+  font-weight: 400;
+  font-size: clamp(56px, 7.4vw, 124px);
+  line-height: 0.95;
+}
+.work-line {
+  margin: 0 0 28px;
+  max-width: 30rem;
+  font-size: clamp(16px, 1.25vw, 19px);
+  line-height: 1.55;
+  color: var(--ink-2);
+  text-wrap: pretty;
+}
+
+.work-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+  margin: 0 0 28px;
+  padding: 18px 0 0;
+  border-top: 2px solid var(--ink);
+}
+.work-stats div {
+  min-width: 0;
+}
+.work-stats dt {
+  font-size: clamp(26px, 2.4vw, 38px);
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+.work-stats dd {
+  margin: 8px 0 0;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--ink-2);
+}
+
+.work-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 10px 22px;
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+}
+.work-links a,
+.work-email {
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+  transition: color 0.15s, text-decoration-color 0.15s;
+}
+.work-links a:hover,
+.work-email:hover {
+  color: #7a4f00;
+}
+.work-links a:focus-visible,
+.work-email:focus-visible,
+.work-index button:focus-visible,
+.work-fly:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 4px;
+  border-radius: 4px;
+}
+.work-note {
+  font-weight: 400;
+  color: var(--ink-3);
+}
+
+/* ---------- Lineup index ---------- */
+
+.work-index {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 2px solid var(--ink);
+}
+.work-index li {
+  border-bottom: 1px solid rgba(42, 36, 22, 0.22);
+}
+.work-index button {
+  display: grid;
+  grid-template-columns: 2.4em minmax(0, auto) 1fr;
+  align-items: baseline;
+  gap: 14px;
+  width: 100%;
+  padding: 14px 4px;
+  border: 0;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+  color: var(--ink);
+  transition: translate 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.work-index button:hover {
+  translate: 6px 0;
+}
+.work-index-name {
+  font-family: 'Permanent Marker', 'Ubuntu', sans-serif;
+  font-size: clamp(22px, 1.9vw, 30px);
+  line-height: 1;
+}
+.work-index-kind {
+  justify-self: end;
+  font-size: 13px;
+  color: var(--ink-2);
+  text-align: right;
+}
+
+.work-contact {
+  margin: 0 0 18px;
+  font-size: clamp(18px, 1.6vw, 24px);
+  font-weight: 700;
+}
+.work-fly {
+  align-self: flex-start;
+  margin-top: 30px;
+  padding: 14px 22px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--ink);
+  color: #ffe9a6;
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: translate 0.2s cubic-bezier(0.2, 0.8, 0.2, 1), background 0.2s;
+}
+.work-fly:hover {
+  translate: 0 -2px;
+  background: #3d3420;
+}
+.work-fly:active {
+  translate: 0 1px;
+}
+
+/* ---------- Copy comes in as its chapter arrives ---------- */
+
+.work-copy > * {
+  opacity: 0;
+  translate: 0 22px;
+  transition: opacity 0.35s ease, translate 0.35s ease;
+}
+.is-active .work-copy > * {
+  opacity: 1;
+  translate: 0 0;
+  transition: opacity 0.7s cubic-bezier(0.2, 0.8, 0.2, 1), translate 0.8s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.is-active .work-copy > :nth-child(2) { transition-delay: 0.06s; }
+.is-active .work-copy > :nth-child(3) { transition-delay: 0.14s; }
+.is-active .work-copy > :nth-child(4) { transition-delay: 0.22s; }
+.is-active .work-copy > :nth-child(5) { transition-delay: 0.3s; }
+.is-active .work-copy > :nth-child(6) { transition-delay: 0.36s; }
+
+/* ---------- Scratched into the opening's paint ---------- */
+
+.scratch {
+  position: absolute;
+  z-index: 0;
+  pointer-events: none;
+  font-family: 'Caveat Hint', 'Caveat Note', cursive;
+  font-weight: 500;
+  color: rgba(104, 72, 8, 0.6);
+  /* A groove: shadowed along its top edge, catching light along its bottom */
+  text-shadow: 0 1px 0 rgba(255, 251, 228, 0.6), 0 -1px 0 rgba(84, 56, 6, 0.24);
+  opacity: 0;
+  transition: opacity 1.2s ease;
+  line-height: 1.05;
+}
+.scratch.is-on {
+  opacity: 1;
+}
+.scratch-arrow {
+  overflow: visible;
+  fill: none;
+  stroke: rgba(104, 72, 8, 0.55);
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 1px 0 rgba(255, 251, 228, 0.6));
+}
+.scratch-arrow path {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+}
+.scratch.is-on .scratch-arrow path {
+  stroke-dashoffset: 0;
+  transition: stroke-dashoffset 1.1s cubic-bezier(0.5, 0, 0.2, 1) 0.5s;
+}
+.scratch--pass {
+  display: flex;
+  flex-direction: column;
+  font-size: clamp(22px, 1.9vw, 30px);
+  width: max-content;
+}
+.scratch--pass .scratch-arrow {
+  position: absolute;
+  left: 100%;
+  top: 30%;
+  width: clamp(70px, 6vw, 104px);
+  margin-left: 6px;
+}
+.scratch--down {
+  left: 50%;
+  top: calc(100vh - 88px);
+  top: calc(100dvh - 88px);
+  translate: -50% 0;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: clamp(22px, 1.8vw, 28px);
+  white-space: nowrap;
+}
+.scratch-arrow--down {
+  width: 34px;
+  height: 30px;
+}
+
+/* ---------- Phones and narrow screens: 3D on top, copy below ---------- */
+
+@media (max-width: 860px) {
+  .work-root {
+    --copy-w: 100%;
+  }
+  .work-stage > div {
+    -webkit-mask-image: linear-gradient(to bottom, #000 0, #000 48%, transparent 66%);
+    mask-image: linear-gradient(to bottom, #000 0, #000 48%, transparent 66%);
+  }
+  .work-copy {
+    width: 100%;
+    padding: 0 20px max(28px, env(safe-area-inset-bottom));
+    justify-content: flex-end;
+  }
+  .work-copy::before {
+    content: '';
+    position: absolute;
+    inset: 38% 0 0;
+    z-index: -1;
+    background: linear-gradient(to bottom, rgba(236, 204, 96, 0), rgba(236, 204, 96, 0.88) 26%, rgba(232, 197, 84, 0.96));
+    opacity: 0;
+    transition: opacity 0.4s;
+  }
+  .is-active .work-copy::before {
+    opacity: 1;
+  }
+  .work-title {
+    font-size: clamp(48px, 14vw, 72px);
+    margin-bottom: 10px;
+  }
+  .work-heading {
+    font-size: clamp(34px, 10vw, 48px);
+    margin-bottom: 18px;
+  }
+  .work-line {
+    margin-bottom: 18px;
+    font-size: 15px;
+  }
+  .work-stats {
+    gap: 12px;
+    margin-bottom: 18px;
+    padding-top: 12px;
+  }
+  .work-stats dt {
+    font-size: 24px;
+  }
+  .work-stats dd {
+    font-size: 12px;
+  }
+  .work-index button {
+    padding: 11px 2px;
+  }
+  .work-index-kind {
+    display: none;
+  }
+  .scratch--down {
+    font-size: 20px;
+    top: calc(100dvh - 64px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .work-copy > *,
+  .is-active .work-copy > * {
+    translate: 0 0;
+    transition: opacity 0.2s;
+  }
+  .scratch-arrow path {
+    stroke-dashoffset: 0;
+  }
+  .work-index button:hover {
+    translate: 0 0;
+  }
+}
+
+/* ---------- Labels in the 3D (drei Html) ---------- */
+
+.work-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+  translate: 0 -50%;
+  font: 700 13px/1 'Ubuntu', system-ui, sans-serif;
+  color: #2a2416;
+  transition: opacity 0.2s;
+}
+/* a short leader line back to the part */
+.work-tag::before {
+  content: '';
+  width: 26px;
+  height: 2px;
+  background: #2a2416;
+}
+.work-tag--left {
+  flex-direction: row-reverse;
+  translate: -100% -50%;
+}
+.work-floor-tag {
+  display: block;
+  white-space: nowrap;
+  font: 400 14px/1 'Ubuntu', system-ui, sans-serif;
+  color: #2a2416;
+}
+.work-floor-tag b {
+  margin-right: 4px;
+}
+@media (max-width: 860px) {
+  .work-floor-tag {
+    font-size: 12px;
+  }
+}
+.work-nowrap {
+  white-space: nowrap;
+}
+
+/* Phones: the scratched lines go small and sit against the pass (hints.js) */
+.scratch-narrow .scratch--pass {
+  flex-direction: row;
+  gap: 0.25em;
+  font-size: 16px;
+}
+.scratch-narrow .scratch--pass .scratch-arrow {
+  display: none;
+}
+.scratch-narrow .scratch--down {
+  translate: 0 0;
+  font-size: 16px;
+}
+.scratch-narrow .scratch-arrow--down {
+  width: 18px;
+  height: 18px;
+}

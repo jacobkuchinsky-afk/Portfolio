@@ -28,3 +28,15 @@ python3 -m fontTools.subset assets-src/fonts/Caveat-latin.woff2 \
   --layout-features='kern,calt' --flavor=woff2 \
   --output-file=public/fonts/caveat-note.woff2
 ls -l public/fonts/caveat-note.woff2
+# Permanent Marker (OFL), the opening's lettering, for the project titles in the
+# condensed portfolio (src/work/): basic latin only.
+/usr/bin/python3 -m fontTools.subset assets-src/fonts/PermanentMarker-Regular.ttf \
+  --unicodes="U+0020-007E,U+2018-201D,U+2014,U+00B7" \
+  --layout-features='kern' --flavor=woff2 \
+  --output-file=public/fonts/permanent-marker.woff2
+# Caveat for the two lines scratched into the opening's paint (src/work/hints.js)
+/usr/bin/python3 -m fontTools.subset assets-src/fonts/Caveat-latin.woff2 \
+  --text="full animated experience condensed: a quick walk through my work Click the boarding pass for the scroll down" \
+  --layout-features='kern,calt' --flavor=woff2 \
+  --output-file=public/fonts/caveat-hint.woff2
+ls -l public/fonts/permanent-marker.woff2 public/fonts/caveat-hint.woff2

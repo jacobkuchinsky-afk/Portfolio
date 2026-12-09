@@ -15,3 +15,6 @@ assets-src/md11-source/
 
 # Claude prompts for Blender work (kept local)
 prompts/
+
+# The Constellar trailer as downloaded (28 MB); scripts/work/constellar-clip.sh fetches it again
+assets-src/video/

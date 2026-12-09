@@ -21,10 +21,13 @@ import fs from 'node:fs'
 import sharp from 'sharp'
 
 const SRC = 'assets-src/images/babo.png'
-const OUT = 'public/images/babo'
-const RIG = 'src/scene4/drive/babo-rig.json'
+// WIDTH, OUT and RIG can be overridden from the environment: the condensed
+// portfolio (src/work/) cuts its own sharper copy with
+//   WIDTH=1100 OUT=public/images/work/babo RIG=src/work/babo-rig.json npm run cut:babo
+const OUT = process.env.OUT ?? 'public/images/babo'
+const RIG = process.env.RIG ?? 'src/scene4/drive/babo-rig.json'
 // Babo shows at up to ~350 CSS px wide on a big screen: enough for 2× displays
-const WIDTH = 720
+const WIDTH = Number(process.env.WIDTH ?? 720)
 // The photo has him facing right; the site has him facing left
 const MIRROR = true
 const PAD = 3 // px of empty border kept round the robot
