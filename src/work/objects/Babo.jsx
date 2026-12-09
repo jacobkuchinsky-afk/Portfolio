@@ -5,6 +5,7 @@ import * as THREE from 'three'
 import rig from '../babo-rig.json'
 import { scroll, cursor, local, smooth, easeInOut } from '../scroll.js'
 import { drop, reduced, DRIVE } from '../layout.js'
+import { inkCrack } from './crack.js'
 import { Slot } from './Table.jsx'
 
 // Babo from the real photo (assets-src/images/babo.png, cut by
@@ -34,19 +35,54 @@ function shadowDepth(map) {
   return new THREE.MeshDepthMaterial({ map, alphaTest: 0.5, depthPacking: THREE.RGBADepthPacking })
 }
 
-export function Babo() {
+// Everything below the paint is cut away, for the Babo stuck in it
+const UNDER_PAINT = [new THREE.Plane(new THREE.Vector3(0, 1, 0), 0)]
+
+function useRig(clip) {
   const [body, left, right] = useTexture(['/images/work/babo/body.webp', '/images/work/babo/wheel-left.webp', '/images/work/babo/wheel-right.webp'])
-  const mats = useMemo(
-    () => ({
+  return useMemo(() => {
+    const m = {
       body: photoMaterial(body),
       left: photoMaterial(left),
       right: photoMaterial(right),
       bodyDepth: shadowDepth(body),
       leftDepth: shadowDepth(left),
       rightDepth: shadowDepth(right),
-    }),
-    [body, left, right],
+    }
+    if (clip) for (const k in m) m[k].clippingPlanes = UNDER_PAINT
+    return m
+  }, [body, left, right, clip])
+}
+
+// In the photo's pixels (y down) → units, origin on the floor between the wheels
+const toX = (px) => (px - rig.body.width / 2) * PX
+const toY = (py) => (FLOOR_PX - py) * PX
+const BODY_Y = toY(rig.body.height / 2)
+
+// The cut photo: a body and two wheels, the cut has him facing left
+function Rig({ mats, chassis, wl, wr }) {
+  const w = rig.wheels
+  return (
+    <>
+      <mesh ref={chassis} position={[0, BODY_Y, 0]} castShadow customDepthMaterial={mats.bodyDepth} material={mats.body} renderOrder={2}>
+        <planeGeometry args={[rig.body.width * PX, rig.body.height * PX]} />
+      </mesh>
+      <mesh ref={wl} position={[toX(w.left.x), toY(w.left.y), 0.004]} castShadow customDepthMaterial={mats.leftDepth} material={mats.left} renderOrder={3}>
+        <planeGeometry args={[w.left.size * PX, w.left.size * PX]} />
+      </mesh>
+      <mesh ref={wr} position={[toX(w.right.x), toY(w.right.y), 0.004]} castShadow customDepthMaterial={mats.rightDepth} material={mats.right} renderOrder={3}>
+        <planeGeometry args={[w.right.size * PX, w.right.size * PX]} />
+      </mesh>
+    </>
   )
+}
+
+// c: Babo leaves the table halfway through the turn into BananaVinci, while
+// the table has him round the back and out of frame
+const GONE = 3.85
+
+export function Babo() {
+  const mats = useRig(false)
   const anchor = useRef()
   const face = useRef()
   const chassis = useRef()
@@ -54,17 +90,14 @@ export function Babo() {
   const wr = useRef()
   const state0 = useRef({ x: 0, v: 0, roll: 0, pitch: 0 })
 
-  // In the photo's pixels (y down) → units, origin on the floor between the wheels
-  const cx = rig.body.width / 2
-  const toX = (px) => (px - cx) * PX
-  const toY = (py) => (FLOOR_PX - py) * PX
-  const bodyY = toY(rig.body.height / 2)
-
   useFrame((state, dt) => {
     dt = Math.min(dt, 1 / 30)
     const t = state.clock.elapsedTime
     const c = cursor()
     const f = local(c, 'babo')
+    // Gone from the table by the end: he's the one stuck in the paint
+    // (StuckBabo). He leaves while the table has him round the back.
+    anchor.current.visible = c < GONE
     // He drives out forward in his chapter (the table has him at the front,
     // square to the world, so his -x is the world's) and stays out as the
     // table carries him round. He only rolls back into his place once he's
@@ -95,32 +128,108 @@ export function Babo() {
     face.current.rotation.y = Math.atan2(cam.x - wp.x, cam.z - wp.z) - parentYaw
     face.current.rotation.x = -Math.atan2(cam.y - 0.3, Math.hypot(cam.x - wp.x, cam.z - wp.z)) * 0.55
     chassis.current.rotation.z = s.pitch
-    chassis.current.position.y = bodyY + Math.abs(s.v) * 0.0025 * Math.sin(t * 38) * (reduced ? 0 : 1)
+    chassis.current.position.y = BODY_Y + Math.abs(s.v) * 0.0025 * Math.sin(t * 38) * (reduced ? 0 : 1)
     // rolling left turns the wheels anticlockwise on screen
     const spin = -s.roll / WHEEL_R
     wl.current.rotation.z = spin
     wr.current.rotation.z = spin
   })
 
-  const w = rig.wheels
   return (
     <Slot id="babo">
-    <group ref={anchor} name="babo-anchor">
+      <group ref={anchor} name="babo-anchor">
+        <group ref={face}>
+          <Rig mats={mats} chassis={chassis} wl={wl} wr={wr} />
+        </group>
+      </group>
+    </Slot>
+  )
+}
+
+// The end's easter egg. The page comes back round to the view it opened on,
+// where everything dropped onto the table, and Babo drops in again: too hard
+// this time. He goes nose first into the paint and stays there, back wheel
+// still turning. In world space, in front of the table, off the turntable.
+const ARRIVE = 5.06 // c: the end's view has settled, so he falls
+const SINK = [4.8, 5.0] // c: scrolling back up, he sinks out of sight down his hole
+const AT = [0.85, 3.2] // x, z on the paint
+const NOSE = new THREE.Vector2(-0.12, 0.26) // where he goes in, in the photo's units
+const TILT = 0.9 // nose down, steep enough that the back wheel's off the paint
+const FROM = 3.6 // he falls from this high
+const FALL = Math.sqrt((2 * FROM) / 15)
+
+export function StuckBabo() {
+  const mats = useRig(true)
+  const crack = useMemo(() => inkCrack(), [])
+  const root = useRef()
+  const face = useRef()
+  const tilt = useRef()
+  const mark = useRef()
+  const wl = useRef()
+  const wr = useRef()
+  const st = useRef({ at: null, hit: false })
+
+  useFrame((state) => {
+    const t = state.clock.elapsedTime
+    const c = cursor()
+    const s = st.current
+    // Back up out of the end and he's gone down his hole, ready to fall again
+    if (c < SINK[0] && s.at !== null) {
+      Object.assign(s, { at: null, hit: false })
+      scroll.thud = 0
+    } else if (s.at === null && c > ARRIVE) s.at = reduced ? -1e3 : t
+    root.current.visible = s.at !== null
+    if (s.at === null) return
+
+    const k = t - s.at
+    let y = 0
+    let wobble = 0
+    let pitch = TILT
+    if (k < FALL) {
+      // pitching over as he falls, wheels still going from the drive
+      const p = k / FALL
+      y = FROM * (1 - p * p)
+      pitch = TILT - 0.9 * (1 - p) ** 2
+      mark.current.scale.setScalar(0.001)
+    } else {
+      const a = k - FALL
+      if (!s.hit) {
+        s.hit = true
+        if (!reduced) scroll.thud = t
+      }
+      // stops dead, shudders, sinks a hair further in
+      wobble = Math.exp(-a * 6) * Math.sin(a * 32) * 0.07
+      y = -0.035 * (1 - Math.exp(-a * 18))
+      mark.current.scale.setScalar(0.35 + 0.65 * (1 - Math.exp(-a * 22)))
+    }
+    const under = 1 - smooth(SINK[0], SINK[1], c)
+    y -= under * 1.1
+    root.current.position.set(AT[0], y, AT[1])
+    mark.current.position.y = 0.003 - y // the crack stays on the paint as he sinks
+    mark.current.material.opacity = 1 - under
+    tilt.current.rotation.z = pitch + wobble
+    // square to the camera like the one on the table, upright so his nose
+    // goes into the paint and not along it
+    const cam = state.camera.position
+    face.current.rotation.y = Math.atan2(cam.x - AT[0], cam.z - AT[1])
+    // the front wheel's stuck; the back one keeps driving him nowhere
+    wr.current.rotation.z = -t * 9
+    wl.current.rotation.z = k < FALL ? -t * 9 : wl.current.rotation.z
+  })
+
+  return (
+    <group ref={root} name="babo-stuck" visible={false}>
       <group ref={face}>
-        {/* the cut has him facing left, the way he drives in the flight */}
-        <group>
-          <mesh ref={chassis} position={[0, bodyY, 0]} castShadow customDepthMaterial={mats.bodyDepth} material={mats.body} renderOrder={2}>
-            <planeGeometry args={[rig.body.width * PX, rig.body.height * PX]} />
-          </mesh>
-          <mesh ref={wl} position={[toX(w.left.x), toY(w.left.y), 0.004]} castShadow customDepthMaterial={mats.leftDepth} material={mats.left} renderOrder={3}>
-            <planeGeometry args={[w.left.size * PX, w.left.size * PX]} />
-          </mesh>
-          <mesh ref={wr} position={[toX(w.right.x), toY(w.right.y), 0.004]} castShadow customDepthMaterial={mats.rightDepth} material={mats.right} renderOrder={3}>
-            <planeGeometry args={[w.right.size * PX, w.right.size * PX]} />
-          </mesh>
+        <mesh ref={mark} rotation-x={-Math.PI / 2} renderOrder={1}>
+          <planeGeometry args={[1.1, 0.55]} />
+          <meshBasicMaterial map={crack} transparent depthWrite={false} toneMapped={false} />
+        </mesh>
+        <group ref={tilt}>
+          <group position={[-NOSE.x, -NOSE.y, 0]}>
+            <Rig mats={mats} wl={wl} wr={wr} />
+          </group>
         </group>
       </group>
     </group>
-    </Slot>
   )
 }

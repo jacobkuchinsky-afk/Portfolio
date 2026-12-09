@@ -7,7 +7,7 @@ import { CHAPTERS } from './projects.js'
 import { FRONT, reduced, tableTurn, dropStarted, TABLE_LANDS } from './layout.js'
 import { Table } from './objects/Table.jsx'
 import { Peel } from './objects/Peel.jsx'
-import { Babo } from './objects/Babo.jsx'
+import { Babo, StuckBabo } from './objects/Babo.jsx'
 import { BaboMap } from './objects/BaboMap.jsx'
 import { Constellar } from './objects/Constellar.jsx'
 import { BananaVinci } from './objects/BananaVinci.jsx'
@@ -97,6 +97,11 @@ function Director() {
     if (at !== null && !reduced) {
       const s = t - at - TABLE_LANDS
       if (s > 0 && s < 0.45) vA.y += Math.sin(s * 60) * 0.035 * (1 - s / 0.45)
+    }
+    // and a smaller one as Babo goes into the paint at the end
+    if (scroll.thud) {
+      const s = t - scroll.thud
+      if (s > 0 && s < 0.35) vA.y += Math.sin(s * 70) * 0.025 * (1 - s / 0.35)
     }
     camera.position.copy(vA)
     look.current.lerp(lA, reduced ? 1 : 1 - Math.exp(-dt * 10))
@@ -226,6 +231,7 @@ function Probe() {
         return +((performance.now() - t0) / n).toFixed(2)
       },
       calls: () => get().gl.info.render,
+      scene: () => get().scene,
     }
   }, [get])
   return null
@@ -258,6 +264,7 @@ export default function Stage() {
       camera={{ fov: 30, near: 0.05, far: 80, position: SHOTS.line.pos }}
       gl={{ alpha: true, antialias: true, powerPreference: 'high-performance', toneMapping: THREE.NeutralToneMapping, toneMappingExposure: 1.02 }}
       style={{ position: 'absolute', inset: 0 }}
+      onCreated={({ gl }) => (gl.localClippingEnabled = true)}
     >
       <PerformanceMonitor onDecline={() => setDpr(Math.min(top, 1.25))} onIncline={() => setDpr(top)} />
       <Gate />
@@ -267,6 +274,7 @@ export default function Stage() {
       <Floor />
       <Turntable />
       <BaboMap />
+      <StuckBabo />
     </Canvas>
   )
 }
