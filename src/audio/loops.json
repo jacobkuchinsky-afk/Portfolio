@@ -1,0 +1,10 @@
+{
+  "loops": {
+    "engine-idle": 6.0,
+    "engine-roar": 8.0,
+    "rocket": 8.0,
+    "wind": 9.0,
+    "grind": 2.4
+  },
+  "pad": 0.15
+}

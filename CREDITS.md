@@ -35,3 +35,21 @@ Caveat by The Caveat Project Authors (https://fonts.google.com/specimen/Caveat),
 ### GitHub, YouTube and LinkedIn (the opening's links, `src/intro/logos.json`)
 
 Outlines from Simple Icons (https://simpleicons.org), CC0 1.0: GitHub and YouTube from version 16.36.0, LinkedIn from 9.21.0. The logos are trademarks of GitHub, Inc., Google LLC and LinkedIn Corporation, used only to link to Jacob's profiles there.
+
+## Sound effects
+
+All from Freesound (https://freesound.org), released under CC0 1.0 (public domain). Cut, filtered, levelled and looped by `scripts/audio/build.py` into `public/audio/`.
+
+- Engines (`engine-idle`, `engine-roar`): "Embraer 175: Take off and climb (more engine)" by flood-mix (https://freesound.org/s/504723/)
+- Boost (`rocket`): "Rocket1.wav" by DylanTheFish (https://freesound.org/s/453369/)
+- Boost lighting (`boost`): "Eurofighter afterburner woomph" by surrey_film (https://freesound.org/s/162242/), with "Heavy Impacts" by Nightflame (https://freesound.org/s/397596/)
+- Dive (`wind`): "Ambiance_Wind_Strong_Warehouse_Loop.wav" by Nox_Sound (https://freesound.org/s/591664/)
+- Runway skid (`grind`, part of `touchdown`): "metal heavy drag concrete oil drum.wav" by kyles (https://freesound.org/s/452647/)
+- Touchdown and the red button (`touchdown`, part of `press`): "Heavy Impacts" by Nightflame (https://freesound.org/s/397596/)
+- Toggle switch (`click`): "Switch Flip #1" by IanStarGem (https://freesound.org/s/278205/)
+- Throttle detent (`tick`): "Close switch/hatch on tape machine" by hanneswannerberger (https://freesound.org/s/275630/)
+- Red button (`press`): "Big heavy button press" by bog.dan.0 (https://freesound.org/s/615298/)
+- Enemy shot (`pew`): "blaster shot single 5.wav" by MikeE63 (https://freesound.org/s/466867/)
+- Engine hit (`hit`): "Explosion 1.wav" by Deganoth (https://freesound.org/s/165911/)
+- Drop (`zip`): "Whoosh For Whip Zoom" by BennettFilmTeacher (https://freesound.org/s/486234/)
+- Flameout coughs (`cough`): "S012_Engine_Backfire_Mono.wav" by Pól (https://freesound.org/s/385935/)
