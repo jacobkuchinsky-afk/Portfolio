@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { Pass } from 'postprocessing'
+import { wet } from '../boot/wetPaint.js'
 
 // Turns the background into brush strokes with an anisotropic Kuwahara filter
 // (Kyprianidis et al., "Anisotropic Kuwahara Filtering with Polynomial
@@ -44,11 +45,12 @@ const MASK = /* glsl */ `
 // compressed values and the composite expands them again.
 const PREP = /* glsl */ `
   uniform sampler2D inputBuffer;
+  uniform float wet;
   varying vec2 vUv;
   ${MASK}
   void main() {
     vec3 c = texture2D(inputBuffer, vUv).rgb;
-    gl_FragColor = vec4(c / (1.0 + c), paintMask(vUv));
+    gl_FragColor = vec4(c / (1.0 + c), max(paintMask(vUv), wet));
   }
 `
 
@@ -188,6 +190,8 @@ const COMPOSITE = /* glsl */ `
   uniform sampler2D paintBuffer;
   uniform vec2 resolution;
   uniform float grain;
+  uniform float wet;
+  uniform float time;
   varying vec2 vUv;
   ${MASK}
 
@@ -210,9 +214,26 @@ const COMPOSITE = /* glsl */ `
   }
 
   void main() {
-    vec3 original = texture2D(inputBuffer, vUv).rgb;
-    float mask = paintMask(vUv);
-    vec3 painted = texture2D(paintBuffer, vUv).rgb;
+    vec2 uv = vUv;
+    vec3 painted;
+    if (wet > 0.0) {
+      // Boarding (src/boot/wetPaint.js): still wet. Rows of the picture
+      // dragged sideways by different amounts, like the opening was as it
+      // went, and smeared along them, settling as it dries
+      float w = wet * wet;
+      float rows = noise(vec2(vUv.x * 1.6 - time * 0.35, vUv.y * 60.0)) + 0.5 * noise(vec2(vUv.x * 4.0, vUv.y * 150.0));
+      uv.x += w * (rows - 0.75) * 0.07;
+      uv.y += w * (noise(vUv * 2.5 + time * 0.2) - 0.5) * 0.025;
+      painted = vec3(0.0);
+      for (int i = -3; i <= 3; i++) {
+        painted += texture2D(paintBuffer, uv + vec2(float(i) * w * 0.006, 0.0)).rgb;
+      }
+      painted /= 7.0;
+    } else {
+      painted = texture2D(paintBuffer, uv).rgb;
+    }
+    vec3 original = texture2D(inputBuffer, uv).rgb;
+    float mask = max(paintMask(uv), wet);
     painted = painted / max(1.0 - painted, 1e-3);
     vec3 col = mix(original, painted, mask);
     col *= 1.0 + canvas(vUv * resolution) * grain * mask;
@@ -247,7 +268,8 @@ export class PaintPass extends Pass {
     this.blurTarget = rt()
     this.paintTarget = rt()
 
-    this.prepMaterial = material(PREP, { inputBuffer: { value: null }, ...depthUniforms(start, end) })
+    this.prepMaterial = material(PREP, { inputBuffer: { value: null }, wet: { value: 0 }, ...depthUniforms(start, end) })
+    this.radius = radius
     this.tensorMaterial = material(TENSOR, { colorBuffer: { value: this.colorTarget.texture }, texel: { value: new THREE.Vector2() } })
     this.blurMaterial = material(BLUR, { tensorBuffer: { value: null }, blurStep: { value: new THREE.Vector2() } })
     this.kuwaharaMaterial = material(KUWAHARA, {
@@ -287,6 +309,9 @@ export class PaintPass extends Pass {
 
   render(renderer, inputBuffer) {
     setCameraUniforms(this.prepMaterial, this.camera3)
+    // Still wet from boarding: all of it painted, in bigger strokes
+    this.prepMaterial.uniforms.wet.value = wet.value
+    this.kuwaharaMaterial.uniforms.radius.value = this.radius * (1 + 0.7 * wet.value)
     const [w, h] = this.size
 
     this.prepMaterial.uniforms.inputBuffer.value = inputBuffer.texture
@@ -314,6 +339,8 @@ class PaintCompositePass extends Pass {
       paintBuffer: { value: paintTexture },
       resolution: { value: new THREE.Vector2() },
       grain: { value: grain },
+      wet: { value: 0 },
+      time: { value: 0 },
       ...depthUniforms(start, end),
     })
   }
@@ -332,6 +359,8 @@ class PaintCompositePass extends Pass {
 
   render(renderer, inputBuffer, outputBuffer) {
     setCameraUniforms(this.fullscreenMaterial, this.camera3)
+    this.fullscreenMaterial.uniforms.wet.value = wet.value
+    this.fullscreenMaterial.uniforms.time.value = performance.now() / 1000
     this.fullscreenMaterial.uniforms.inputBuffer.value = inputBuffer.texture
     renderer.setRenderTarget(this.renderToScreen ? null : outputBuffer)
     renderer.render(this.scene, this.camera)

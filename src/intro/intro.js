@@ -358,7 +358,10 @@ function intro({ glyphs, baked, logos }) {
     state = 'dropped'
     ticket.inert = false
     ticket.classList.add('is-dropped')
-    if (reduced) return showEmail()
+    if (reduced) {
+      ticket.classList.add('is-written')
+      return showEmail()
+    }
 
     const box = roof.getBoundingClientRect()
     const H = box.height
@@ -405,9 +408,11 @@ function intro({ glyphs, baked, logos }) {
 
     // It hits: everything jolts, the small words hop, dust kicks out from
     // under the corner that touched first, then the other as it slaps flat.
-    // The email shows up in the corner
+    // The email shows up in the corner, and the pass gets filled in by hand:
+    // the route drawn on, "You" written in, the seat circled (index.html)
     setTimeout(() => {
       showEmail()
+      ticket.classList.add('is-written')
       const jolt = [
         { translate: '0 0' },
         { translate: '-3px 8px' },
@@ -485,7 +490,7 @@ function intro({ glyphs, baked, logos }) {
     stop()
     state = 'dropped'
     ticket.inert = false
-    ticket.classList.add('is-dropped', 'is-calm')
+    ticket.classList.add('is-dropped', 'is-calm', 'is-written')
     showEmail()
   }
   if (reduced || skipped) calm()
@@ -529,7 +534,7 @@ function intro({ glyphs, baked, logos }) {
       rushed = false
       fullAt = null
       shakes = 0
-      ticket.classList.remove('is-dropped', 'is-calm')
+      ticket.classList.remove('is-dropped', 'is-calm', 'is-written')
       ticket.inert = true
       mail.classList.remove('is-shown')
       makeBits()

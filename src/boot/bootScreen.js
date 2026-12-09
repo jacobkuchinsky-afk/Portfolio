@@ -6,6 +6,8 @@
 // over it, and is told how loading is going: window.__intro, which is
 // missing for ?scene=… shortcuts.
 
+import { paintAway, prepare } from './wetPaint.js'
+
 const $ = (id) => document.getElementById(id)
 const intro = () => window.__intro
 
@@ -32,6 +34,8 @@ export const bootScreen = {
     button.hidden = false
     button.onclick = onBegin
     intro()?.ready()
+    // A picture of the opening for boarding, made while it's looked at
+    prepare($('boot'))
   },
 
   // Back over the scene with a message and the spinner, while it skips ahead
@@ -61,9 +65,13 @@ export const bootScreen = {
     intro()?.failed()
   },
 
+  // Boarded: the stub tears off and the opening is wiped away like wet
+  // paint, the flight drying into focus under it (wetPaint.js)
   hide() {
-    $('boot').classList.add('is-gone')
-    $('boot').setAttribute('aria-hidden', 'true')
+    const boot = $('boot')
+    boot.setAttribute('aria-hidden', 'true')
     intro()?.hidden()
+    // (Reduced motion: it just fades)
+    paintAway(boot, boot.querySelector('.ticket-wrap'), (wiped) => wiped || boot.classList.add('is-gone'))
   },
 }

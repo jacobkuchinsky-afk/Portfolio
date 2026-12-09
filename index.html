@@ -23,8 +23,8 @@
         --banana-deep: #e8a800;
         --banana-ink: #8a5f00;
         --ink-dark: #2a2416;
-        --muted: #8a8270;
-        --paper: #fffcf3;
+        --muted: #6e6552; /* 5.4:1 on the paper */
+        --paper: #fdf7e6;
         /* The plane's paint, flat: what scene 4 ends on, and the site opens on */
         --nose: #e7c65e;
         --stub-w: 236px;
@@ -56,91 +56,163 @@
         opacity: 0;
         visibility: hidden;
       }
+      /* Boarding (src/boot/wetPaint.js): a picture of all this is being
+         wiped off on a layer underneath, so only the falling stub's left
+         here. Then it's gone already, with nothing left to fade */
+      #boot.is-painted {
+        background: none;
+      }
+      #boot.is-painted * {
+        visibility: hidden;
+      }
+      #boot.is-painted .stub,
+      #boot.is-painted .stub * {
+        visibility: visible;
+      }
+      .preflight.is-instant {
+        transition: none;
+      }
 
       /* ---------- Ticket ---------- */
+
+      /* Printed in Ubuntu (scene 4's type), filled in by hand in Permanent
+         Marker, the same marker as "Hi. I'm Jacob" in the opening. Both are
+         small (scripts/fonts.sh) and long loaded by the time the pass drops */
+      @font-face {
+        font-family: 'Ubuntu';
+        src: url('/fonts/ubuntu-400.woff2') format('woff2');
+        font-weight: 400;
+        font-display: swap;
+      }
+      @font-face {
+        font-family: 'Ubuntu';
+        src: url('/fonts/ubuntu-700.woff2') format('woff2');
+        font-weight: 700;
+        font-display: swap;
+      }
+      @font-face {
+        font-family: 'Permanent Marker';
+        src: url('/fonts/permanent-marker.woff2') format('woff2');
+        font-display: block;
+      }
 
       .ticket-wrap {
         margin: auto;
         width: min(820px, 100%);
         animation: ticket-in 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) both;
       }
-      /* Shadows live on this wrapper as filters, because the ticket's notches
-         are cut with a mask, which would clip an ordinary box-shadow. */
+      /* Shadows live on this wrapper as filters, because the pass's notches
+         are cut with masks, which would clip an ordinary box-shadow */
       .ticket-tilt {
         transform: perspective(1400px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
         transition: transform 0.35s ease-out;
-        filter: drop-shadow(0 2px 2px rgba(20, 14, 4, 0.18)) drop-shadow(0 14px 18px rgba(20, 14, 4, 0.22)) drop-shadow(0 40px 50px rgba(20, 14, 4, 0.28));
+        filter: drop-shadow(0 1px 1px rgba(20, 14, 4, 0.2)) drop-shadow(0 12px 16px rgba(20, 14, 4, 0.2)) drop-shadow(0 36px 46px rgba(20, 14, 4, 0.24));
       }
       .ticket {
         position: relative;
         display: flex;
-        border-radius: 16px;
         color: var(--ink-dark);
+        font-family: 'Ubuntu', system-ui, sans-serif;
+      }
+      /* Two pieces of paper, so the stub can be torn off: each has its half
+         of the notches at the tear line */
+      .main,
+      .stub {
+        position: relative;
         background-color: var(--paper);
-        /* Paper grain plus a soft sheen */
-        background-image: linear-gradient(160deg, rgba(255, 255, 255, 0.7), rgba(255, 255, 255, 0) 40%, rgba(120, 90, 30, 0.05)),
+        background-image: linear-gradient(160deg, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0) 40%, rgba(120, 90, 30, 0.05)),
           url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .27 0 0 0 0 .12 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-        /* Half-circle notches where the stub tears off */
-        --cut: calc(100% - var(--stub-w));
-        -webkit-mask: radial-gradient(circle at var(--cut) 0, transparent var(--notch), #000 calc(var(--notch) + 0.5px)) top / 100% 51% no-repeat,
-          radial-gradient(circle at var(--cut) 100%, transparent var(--notch), #000 calc(var(--notch) + 0.5px)) bottom / 100% 51% no-repeat;
-        mask: radial-gradient(circle at var(--cut) 0, transparent var(--notch), #000 calc(var(--notch) + 0.5px)) top / 100% 51% no-repeat,
-          radial-gradient(circle at var(--cut) 100%, transparent var(--notch), #000 calc(var(--notch) + 0.5px)) bottom / 100% 51% no-repeat;
+      }
+      .main {
+        flex: 1;
+        min-width: 0;
+        border-radius: 14px 0 0 14px;
+        -webkit-mask: radial-gradient(circle at 100% 0, transparent var(--notch), #000 calc(var(--notch) + 0.5px)) top / 100% 51% no-repeat,
+          radial-gradient(circle at 100% 100%, transparent var(--notch), #000 calc(var(--notch) + 0.5px)) bottom / 100% 51% no-repeat;
+        mask: radial-gradient(circle at 100% 0, transparent var(--notch), #000 calc(var(--notch) + 0.5px)) top / 100% 51% no-repeat,
+          radial-gradient(circle at 100% 100%, transparent var(--notch), #000 calc(var(--notch) + 0.5px)) bottom / 100% 51% no-repeat;
+      }
+      .stub {
+        display: flex;
+        flex-direction: column;
+        width: var(--stub-w);
+        flex: none;
+        border-radius: 0 14px 14px 0;
+        -webkit-mask: radial-gradient(circle at 0 0, transparent var(--notch), #000 calc(var(--notch) + 0.5px)) top / 100% 51% no-repeat,
+          radial-gradient(circle at 0 100%, transparent var(--notch), #000 calc(var(--notch) + 0.5px)) bottom / 100% 51% no-repeat;
+        mask: radial-gradient(circle at 0 0, transparent var(--notch), #000 calc(var(--notch) + 0.5px)) top / 100% 51% no-repeat,
+          radial-gradient(circle at 0 100%, transparent var(--notch), #000 calc(var(--notch) + 0.5px)) bottom / 100% 51% no-repeat;
+      }
+      /* The perforation, along the stub's edge */
+      .stub::before {
+        content: '';
+        position: absolute;
+        z-index: 1;
+        left: 0;
+        top: 0;
+        bottom: 0;
+        width: 4px;
+        background-image: radial-gradient(circle, rgba(42, 36, 22, 0.34) 1.2px, transparent 1.6px);
+        background-size: 4px 9px;
+        background-position: -1px 0;
       }
       /* Light glare that follows the pointer */
       .ticket::after {
         content: '';
         position: absolute;
         inset: 0;
-        border-radius: inherit;
-        background: radial-gradient(circle at var(--gx, 20%) var(--gy, 0%), rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0) 45%);
+        border-radius: 14px;
+        background: radial-gradient(circle at var(--gx, 20%) var(--gy, 0%), rgba(255, 255, 255, 0.45), rgba(255, 255, 255, 0) 45%);
         mix-blend-mode: soft-light;
         pointer-events: none;
+        transition: opacity 0.2s;
       }
 
+      /* The top of the pass is the plane's livery: flat ink, with its banana
+         cheatline stepping up where the stub begins */
       .band {
+        position: relative;
         display: flex;
         align-items: center;
         justify-content: space-between;
         gap: 12px;
         height: 54px;
-        padding: 0 24px;
-        background: linear-gradient(180deg, var(--banana-hi), var(--banana) 55%, #f7cb2e);
-        box-shadow: inset 0 -1px 0 rgba(138, 95, 0, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.6);
+        padding: 0 26px 10px;
+        box-sizing: border-box;
+        background: var(--ink-dark);
+        color: var(--paper);
+      }
+      .band::after {
+        content: '';
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 7px;
+        height: 13px;
+        background: var(--banana);
+        clip-path: polygon(0 60%, 80% 60%, 87% 0, 100% 0, 100% 40%, 88% 40%, 81% 100%, 0 100%);
+      }
+      .stub .band::after {
+        clip-path: polygon(0 0, 100% 0, 100% 40%, 0 40%);
       }
       .band h1,
       .band p {
         margin: 0;
         font-size: 15px;
-        font-weight: 800;
-        letter-spacing: 0.14em;
-        text-transform: uppercase;
+        font-weight: 700;
         white-space: nowrap;
       }
-      .band h1 {
-        display: flex;
-        align-items: center;
-        gap: 10px;
+      .band p {
+        font-weight: 400;
+        color: rgba(255, 252, 243, 0.62);
       }
-      .band small {
-        font-size: 11px;
-        font-weight: 700;
-        letter-spacing: 0.18em;
-        text-transform: uppercase;
-        color: var(--banana-ink);
-      }
-      .band svg {
-        width: 22px;
-        height: 22px;
-        flex: none;
+      .stub .band {
+        justify-content: center;
+        padding: 0 16px 10px;
       }
 
-      .main {
-        flex: 1;
-        min-width: 0;
-      }
       .main-body {
-        padding: 18px 28px 16px;
+        padding: 20px 28px 22px;
       }
       .route {
         display: grid;
@@ -150,38 +222,34 @@
       }
       .label {
         display: block;
-        margin-bottom: 2px;
-        font-size: 10.5px;
-        font-weight: 700;
-        letter-spacing: 0.16em;
-        text-transform: uppercase;
-        color: var(--banana-ink);
+        margin-bottom: 3px;
+        font-size: 12px;
+        font-weight: 400;
+        color: var(--muted);
       }
       .code {
         display: block;
-        font-size: clamp(40px, 7vw, 58px);
-        font-weight: 850;
-        line-height: 0.95;
-        letter-spacing: 0.02em;
+        font-size: clamp(46px, 7.4vw, 70px);
+        font-weight: 700;
+        line-height: 0.9;
+        letter-spacing: -0.03em;
         color: var(--ink-dark);
-        text-shadow: 0 1px 0 rgba(255, 255, 255, 0.8);
       }
       .city {
         display: block;
-        margin-top: 4px;
-        font-size: 15px;
-        font-weight: 700;
-        letter-spacing: 0.06em;
-        text-transform: uppercase;
+        margin-top: 6px;
+        font-size: 14px;
+        color: var(--muted);
       }
       .route .to {
         text-align: right;
       }
+      /* The route, drawn on by hand */
       .arc {
         position: relative;
         align-self: center;
-        height: 54px;
-        margin-bottom: 18px;
+        height: 58px;
+        margin-bottom: 16px;
       }
       .arc svg {
         position: absolute;
@@ -190,90 +258,170 @@
         height: 100%;
         overflow: visible;
       }
+      .ink-line {
+        fill: none;
+        stroke: var(--ink-dark);
+        stroke-width: 3.4px;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        stroke-dasharray: 1 1;
+        vector-effect: non-scaling-stroke;
+      }
       .arc .plane {
-        position: absolute;
         inset: auto;
         left: 50%;
-        top: 2px;
+        top: -6px;
         width: 30px;
         height: 30px;
         margin-left: -15px;
-        color: var(--banana-deep);
+        color: var(--ink-dark);
+        rotate: -3deg;
       }
       .details {
         display: grid;
         grid-template-columns: repeat(5, auto);
         justify-content: space-between;
+        align-items: end;
         gap: 10px 16px;
-        margin: 18px 0 0;
-        padding-top: 14px;
-        border-top: 1px solid rgba(42, 36, 22, 0.1);
+        margin: 20px 0 0;
+        padding: 16px 0 0 150px; /* the taped photo hangs over the bottom-left corner (src/ui/TapedPhoto.jsx) */
+        border-top: 1.5px dashed rgba(42, 36, 22, 0.22);
       }
-      .details dd,
-      .mini dd {
+      .details dt {
+        margin-bottom: 6px;
+      }
+      .details .passenger {
+        text-align: right;
+      }
+      .details dd {
+        position: relative;
         margin: 0;
-        font-size: 16px;
+        font-size: 17px;
         font-weight: 700;
+        line-height: 26px;
       }
-      .note {
-        margin: 14px 0 0;
-        font-size: 11px;
-        font-weight: 600;
-        letter-spacing: 0.12em;
-        text-transform: uppercase;
-        color: var(--muted);
+      /* Filled in by hand */
+      .hand {
+        display: inline-block;
+        font-family: 'Permanent Marker', 'Ubuntu', cursive;
+        font-weight: 400;
+        font-size: 27px;
+        line-height: 1;
+        rotate: -5deg;
+        translate: 0 2px;
+      }
+      .seat .ring {
+        position: absolute;
+        left: -14px;
+        top: -1px;
+        width: calc(100% + 28px);
+        height: calc(100% + 5px);
+        overflow: visible;
+      }
+      .seat .ink-line {
+        stroke-width: 2.4px;
       }
 
-      .stub {
-        display: flex;
-        flex-direction: column;
-        width: var(--stub-w);
-        flex: none;
-        background-color: rgba(120, 90, 30, 0.035);
-        /* Perforation */
-        background-image: radial-gradient(circle, rgba(42, 36, 22, 0.32) 1.2px, transparent 1.6px);
-        background-size: 4px 9px;
-        background-repeat: repeat-y;
-        background-position: -1px 0;
-      }
-      .stub .band {
-        justify-content: center;
-        padding: 0 16px;
-      }
       .stub-body {
         display: flex;
         flex-direction: column;
         align-items: center;
         flex: 1;
-        gap: 10px;
-        padding: 14px 20px 16px;
-      }
-      .mini {
-        display: grid;
-        grid-template-columns: 1fr auto;
-        width: 100%;
-        gap: 4px 12px;
-        margin: 0;
-      }
-      .mini .right {
-        text-align: right;
+        gap: 12px;
+        padding: 16px 20px 18px;
       }
       .action {
         display: flex;
         flex-direction: column;
         align-items: center;
         justify-content: center;
-        gap: 8px;
+        gap: 9px;
         width: 100%;
         flex: 1;
-        min-height: 128px;
+        min-height: 136px;
       }
       .qr {
         display: block;
         flex: none;
-        width: 76px;
-        height: 76px;
+        width: 64px;
+        height: 64px;
         fill: var(--ink-dark);
+        opacity: 0.9;
+      }
+
+      /* ---------- Writing it in, as the pass lands (src/intro/intro.js) ---------- */
+
+      .intro .ticket-wrap:not(.is-written) .ink-line {
+        stroke-dashoffset: 1;
+      }
+      .intro .ticket-wrap:not(.is-written) .arc .plane,
+      .intro .ticket-wrap:not(.is-written) .hand {
+        opacity: 0;
+      }
+      .intro .ticket-wrap.is-written .arc .ink-line {
+        animation: write-line 0.7s 0.05s cubic-bezier(0.5, 0, 0.3, 1) both;
+      }
+      .intro .ticket-wrap.is-written .arc .plane {
+        animation: plane-on 0.35s 0.42s cubic-bezier(0.2, 0.9, 0.3, 1.3) both;
+      }
+      .intro .ticket-wrap.is-written .hand {
+        animation: write-word 0.42s 0.55s cubic-bezier(0.4, 0, 0.6, 1) both;
+      }
+      .intro .ticket-wrap.is-written .seat .ink-line {
+        animation: write-line 0.5s 0.9s cubic-bezier(0.45, 0, 0.35, 1) both;
+      }
+      @keyframes write-line {
+        from {
+          stroke-dashoffset: 1;
+        }
+        to {
+          stroke-dashoffset: 0;
+        }
+      }
+      @keyframes plane-on {
+        from {
+          opacity: 0;
+          transform: translate(-14px, 8px) scale(0.6);
+        }
+      }
+      @keyframes write-word {
+        from {
+          clip-path: inset(-30% 100% -30% -10%);
+        }
+        to {
+          clip-path: inset(-30% -10% -30% -10%);
+        }
+      }
+
+      /* ---------- Boarding: the stub's torn off (src/boot/wetPaint.js) ---------- */
+
+      .ticket-wrap.is-torn .stub {
+        transform-origin: 0 100%;
+        animation: stub-tear 1s cubic-bezier(0.55, 0, 0.9, 0.45) forwards;
+      }
+      .ticket-wrap.is-torn .main {
+        animation: main-recoil 0.4s ease-out;
+      }
+      .ticket-wrap.is-torn .ticket::after {
+        opacity: 0;
+      }
+      @keyframes stub-tear {
+        0% {
+          transform: none;
+          animation-timing-function: cubic-bezier(0.2, 0.7, 0.4, 1);
+        }
+        12% {
+          transform: translate(6px, -9px) rotate(3.5deg);
+          animation-timing-function: cubic-bezier(0.5, 0, 1, 0.55);
+        }
+        100% {
+          transform: translate(110px, 118vh) rotate(26deg);
+        }
+      }
+      @keyframes main-recoil {
+        30% {
+          transform: translateX(-6px) rotate(-0.5deg);
+        }
       }
 
       /* ---------- Banana peel loader: crouch, launch, flip, squash, wobble, settle ---------- */
@@ -395,16 +543,15 @@
 
       .progress {
         width: 100%;
-        height: 5px;
-        border-radius: 3px;
-        background: rgba(42, 36, 22, 0.1);
-        box-shadow: inset 0 1px 1px rgba(42, 36, 22, 0.12);
+        height: 4px;
+        border-radius: 2px;
+        background: rgba(42, 36, 22, 0.12);
         overflow: hidden;
       }
       .progress i {
         display: block;
         height: 100%;
-        background: linear-gradient(180deg, var(--banana), var(--banana-deep));
+        background: var(--ink-dark);
         transform: scaleX(0);
         transform-origin: left;
         transition: transform 0.25s ease-out;
@@ -417,27 +564,27 @@
         text-align: center;
         font-variant-numeric: tabular-nums;
       }
-      /* A raised button you can press down */
+      /* Ink, like the band, and it presses down */
       .begin {
         width: 100%;
-        padding: 13px 14px;
+        padding: 15px 14px;
         border: 0;
-        border-radius: 10px;
-        background: linear-gradient(180deg, var(--banana-hi), var(--banana));
-        color: var(--ink-dark);
-        font: inherit;
-        font-weight: 750;
+        border-radius: 9px;
+        background: var(--ink-dark);
+        color: var(--paper);
+        font: 700 17px/1 'Ubuntu', system-ui, sans-serif;
         cursor: pointer;
-        box-shadow: 0 4px 0 #c9940a, 0 8px 14px rgba(120, 80, 0, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.7);
-        transition: transform 0.12s ease, box-shadow 0.12s ease;
+        box-shadow: 0 3px 0 #0f0c06, 0 8px 14px rgba(20, 14, 4, 0.22);
+        transition: transform 0.12s ease, box-shadow 0.12s ease, background-color 0.15s;
       }
       .begin:hover {
+        background: #3b3322;
         transform: translateY(-1px);
-        box-shadow: 0 5px 0 #c9940a, 0 10px 18px rgba(120, 80, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.7);
+        box-shadow: 0 4px 0 #0f0c06, 0 10px 18px rgba(20, 14, 4, 0.26);
       }
       .begin:active {
         transform: translateY(3px);
-        box-shadow: 0 1px 0 #c9940a, 0 3px 6px rgba(120, 80, 0, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.7);
+        box-shadow: 0 0 0 #0f0c06, 0 2px 4px rgba(20, 14, 4, 0.2);
       }
       .begin:focus-visible {
         outline: 2px solid var(--ink-dark);
@@ -452,59 +599,107 @@
         display: none !important;
       }
 
-      /* ---------- Phones: stack the stub under the ticket ---------- */
+      /* ---------- Phones: the stub under the pass ---------- */
       @media (max-width: 680px) {
         :root {
           --stub-h: 290px;
         }
         .ticket {
           flex-direction: column;
-          --cut: calc(100% - var(--stub-h));
-          -webkit-mask: radial-gradient(circle at 0 var(--cut), transparent var(--notch), #000 calc(var(--notch) + 0.5px)) left / 51% 100% no-repeat,
-            radial-gradient(circle at 100% var(--cut), transparent var(--notch), #000 calc(var(--notch) + 0.5px)) right / 51% 100% no-repeat;
-          mask: radial-gradient(circle at 0 var(--cut), transparent var(--notch), #000 calc(var(--notch) + 0.5px)) left / 51% 100% no-repeat,
-            radial-gradient(circle at 100% var(--cut), transparent var(--notch), #000 calc(var(--notch) + 0.5px)) right / 51% 100% no-repeat;
+        }
+        .ticket::after {
+          display: none;
+        }
+        .main {
+          border-radius: 14px 14px 0 0;
+          -webkit-mask: radial-gradient(circle at 0 100%, transparent var(--notch), #000 calc(var(--notch) + 0.5px)) left / 51% 100% no-repeat,
+            radial-gradient(circle at 100% 100%, transparent var(--notch), #000 calc(var(--notch) + 0.5px)) right / 51% 100% no-repeat;
+          mask: radial-gradient(circle at 0 100%, transparent var(--notch), #000 calc(var(--notch) + 0.5px)) left / 51% 100% no-repeat,
+            radial-gradient(circle at 100% 100%, transparent var(--notch), #000 calc(var(--notch) + 0.5px)) right / 51% 100% no-repeat;
         }
         .stub {
           width: auto;
           height: var(--stub-h);
           box-sizing: border-box;
+          border-radius: 0 0 14px 14px;
+          -webkit-mask: radial-gradient(circle at 0 0, transparent var(--notch), #000 calc(var(--notch) + 0.5px)) left / 51% 100% no-repeat,
+            radial-gradient(circle at 100% 0, transparent var(--notch), #000 calc(var(--notch) + 0.5px)) right / 51% 100% no-repeat;
+          mask: radial-gradient(circle at 0 0, transparent var(--notch), #000 calc(var(--notch) + 0.5px)) left / 51% 100% no-repeat,
+            radial-gradient(circle at 100% 0, transparent var(--notch), #000 calc(var(--notch) + 0.5px)) right / 51% 100% no-repeat;
+        }
+        .stub::before {
+          right: 0;
+          bottom: auto;
+          width: auto;
+          height: 4px;
           background-size: 9px 4px;
-          background-repeat: repeat-x;
           background-position: 0 -1px;
         }
-        .band {
-          padding: 0 18px;
+        .ticket-wrap.is-torn .stub {
+          transform-origin: 100% 0;
+          animation-name: stub-tear-down;
         }
-        .band p small {
-          display: none;
+        .band {
+          padding: 0 18px 10px;
         }
         .main-body {
-          padding: 16px 18px 14px;
+          padding: 16px 18px 18px;
         }
         .details {
-          grid-template-columns: repeat(3, auto);
+          grid-template-columns: repeat(4, auto);
+          padding-left: 0;
+        }
+        /* Clear of the photo's tape, bottom-left */
+        .sound-hint {
+          align-self: flex-end;
         }
         .details .wide {
           display: none;
         }
-        .stub .band,
-        .mini {
+        .route {
+          gap: 12px;
+        }
+        /* A narrow column: a flatter arc, so it isn't drawn as a spike */
+        .arc {
+          height: 30px;
+          margin-bottom: 22px;
+        }
+        .arc .plane {
+          top: -11px;
+          width: 24px;
+          height: 24px;
+          margin-left: -12px;
+        }
+        .stub .band {
           display: none;
         }
         .stub-body {
           padding-top: 18px;
         }
       }
+      @keyframes stub-tear-down {
+        0% {
+          transform: none;
+          animation-timing-function: cubic-bezier(0.2, 0.7, 0.4, 1);
+        }
+        12% {
+          transform: translate(4px, 7px) rotate(-2.5deg);
+          animation-timing-function: cubic-bezier(0.5, 0, 1, 0.55);
+        }
+        100% {
+          transform: translate(30px, 105vh) rotate(-14deg);
+        }
+      }
 
       @media (prefers-reduced-motion: reduce) {
         .peel,
         .peel-shadow,
-        .ticket-wrap {
-          animation: none;
+        .ticket-wrap,
+        .ticket-wrap * {
+          animation: none !important;
         }
         .peel-hop {
-          animation: peel-bob 1.6s ease-in-out infinite;
+          animation: peel-bob 1.6s ease-in-out infinite !important;
         }
       }
     </style>
@@ -518,11 +713,8 @@
           <section class="ticket" aria-labelledby="pass-name">
             <div class="main">
               <header class="band">
-                <h1 id="pass-name">
-                  <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" transform="rotate(90 12 12)" d="M21 16v-2l-8-5V3.5c0-.83-.67-1.5-1.5-1.5S10 2.67 10 3.5V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z" /></svg>
-                  Jacob Kuchinsky
-                </h1>
-                <p><small>Portfolio flight</small></p>
+                <h1 id="pass-name">Jacob Kuchinsky</h1>
+                <p>Portfolio flight</p>
               </header>
               <div class="main-body">
                 <div class="route">
@@ -532,8 +724,8 @@
                     <span class="city">Hello</span>
                   </div>
                   <div class="arc" aria-hidden="true">
-                    <svg viewBox="0 0 200 54" preserveAspectRatio="none">
-                      <path d="M4 50 Q100 -4 196 50" fill="none" stroke="#2a2416" stroke-opacity="0.7" stroke-width="1.6" stroke-dasharray="5 6" stroke-linecap="round" vector-effect="non-scaling-stroke" />
+                    <svg viewBox="0 0 200 58" preserveAspectRatio="none">
+                      <path class="ink-line" pathLength="1" d="M3 52 C 22 44, 38 21, 66 12 C 90 4, 118 5, 140 13 C 163 21, 181 36, 197 49" />
                     </svg>
                     <svg class="plane" viewBox="0 0 24 24"><path fill="currentColor" transform="rotate(90 12 12)" d="M21 16v-2l-8-5V3.5c0-.83-.67-1.5-1.5-1.5S10 2.67 10 3.5V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z" /></svg>
                   </div>
@@ -545,16 +737,12 @@
                 </div>
                 <dl class="details">
                   <div>
-                    <dt class="label">Passenger</dt>
-                    <dd>You</dd>
-                  </div>
-                  <div>
                     <dt class="label">Flight</dt>
                     <dd>JK 001</dd>
                   </div>
                   <div>
                     <dt class="label">Seat</dt>
-                    <dd>1A</dd>
+                    <dd class="seat">1A<svg class="ring" viewBox="0 0 60 40" preserveAspectRatio="none" aria-hidden="true"><path class="ink-line" pathLength="1" d="M41 6 C 30 1, 8 3, 4 17 C 0 31, 22 38, 40 35 C 56 32, 60 18, 52 9 C 46 3, 36 2, 26 4" /></svg></dd>
                   </div>
                   <div>
                     <dt class="label">Gate</dt>
@@ -564,24 +752,17 @@
                     <dt class="label">Class</dt>
                     <dd>First</dd>
                   </div>
+                  <div class="passenger">
+                    <dt class="label">Passenger</dt>
+                    <dd><span class="hand">You</span></dd>
+                  </div>
                 </dl>
-                <p class="note">Boarding now · Sound on for the full flight</p>
               </div>
             </div>
 
             <div class="stub">
               <header class="band"><p>Boarding pass</p></header>
               <div class="stub-body">
-                <dl class="mini">
-                  <div>
-                    <dt class="label">From</dt>
-                    <dd>HEY</dd>
-                  </div>
-                  <div class="right">
-                    <dt class="label">To</dt>
-                    <dd>WRK</dd>
-                  </div>
-                </dl>
                 <div class="action">
                   <div class="loader" id="boot-loader" aria-hidden="true">
                     <div class="peel-hop">
@@ -593,7 +774,7 @@
                     <i id="boot-bar"></i>
                   </div>
                   <p class="status" id="boot-status" aria-live="polite">Loading</p>
-                  <button class="begin" id="boot-begin" type="button" hidden>Begin pre-flight</button>
+                  <button class="begin" id="boot-begin" type="button" hidden>Board</button>
                   <p class="sound-hint" id="boot-hint" hidden>Best with sound on</p>
                 </div>
                 <!-- Scannable with any phone camera. -->
@@ -613,6 +794,7 @@
         if (matchMedia('(prefers-reduced-motion: reduce), (pointer: coarse)').matches) return
         const boot = document.getElementById('boot')
         boot.addEventListener('pointermove', (e) => {
+          if (boot.classList.contains('is-boarding')) return // held still while it's copied (src/boot/wetPaint.js)
           const r = ticket.getBoundingClientRect()
           const x = Math.max(-0.6, Math.min(0.6, (e.clientX - r.left) / r.width - 0.5))
           const y = Math.max(-0.6, Math.min(0.6, (e.clientY - r.top) / r.height - 0.5))

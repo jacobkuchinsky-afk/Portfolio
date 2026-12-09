@@ -175,6 +175,11 @@
 .intro .ticket-wrap.is-calm {
   animation: ticket-in 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
+/* The finale's copy of the pass (src/scene4/drive/finale.js) is already
+   filled in: it doesn't get written in again */
+.floor-layer .ticket-wrap * {
+  animation: none !important;
+}
 
 /* ---------- The roof ---------- */
 
