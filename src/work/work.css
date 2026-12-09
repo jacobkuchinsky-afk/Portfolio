@@ -495,7 +495,9 @@
 /* Phones: under the pass, beside the taped photo, darker and a line each so
    it reads at a small size */
 .scratch-narrow .scratch--down {
+  justify-content: center;
   align-items: flex-end;
+  text-align: center;
   white-space: normal;
   font-size: 18px;
   line-height: 1;

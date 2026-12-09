@@ -2,8 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useFlight } from '../state/useFlight.js'
 
-// An old snapshot of the user taped to the boarding pass on the opening
-// screen, hanging off its bottom edge. Two strips of aged masking tape hold its
+// An old snapshot of the user taped to the opening's paint beside his name,
+// in the space right of "I'm" above JACOB (src/intro/intro.css places it). Two strips of aged masking tape hold its
 // top corners; the rest of it can be peeled up with the cursor (or a finger),
 // folding over like real paper, to show what's written on the back: the
 // free-flight easter egg's keys.
@@ -22,8 +22,8 @@ import { useFlight } from '../state/useFlight.js'
 // the back is the same rectangle mirrored across the crease and clipped to
 // the folded side. Frames are written straight to the DOM, not through React.
 //
-// It lives in the pass's markup (index.html), so it drops in with the pass,
-// tilts with it, and is gone with it once the flight begins.
+// It lives in the opening's name pile (.intro-stage, src/intro/intro.js), so
+// it's sized with the words on any screen and goes when the opening does.
 
 const NOTE = ['Ctrl + Option', '+ Shift + Y', 'to fly the plane.']
 
@@ -334,7 +334,7 @@ export function TapedPhoto() {
   }, [shown])
   useEffect(() => () => cancelAnimationFrame(anim.current), [])
 
-  const ticket = document.querySelector('#boot .ticket-tilt')
+  const ticket = document.querySelector('#boot .intro-stage')
   if (!ticket) return null
   return createPortal(
     <div
@@ -343,7 +343,7 @@ export function TapedPhoto() {
       role="button"
       tabIndex={0}
       aria-pressed={open}
-      aria-label={open ? `A photo of Jacob, peeled back. On the back: ${NOTE.join(' ')}` : 'A photo of Jacob taped to the boarding pass. Peel it back'}
+      aria-label={open ? `A photo of Jacob, peeled back. On the back: ${NOTE.join(' ')}` : 'A photo of Jacob taped beside his name. Peel it back'}
       style={{ '--mask': MASK }}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}

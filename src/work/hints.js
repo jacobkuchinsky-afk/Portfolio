@@ -41,20 +41,18 @@ export function scratchHints(boot) {
     if (!r.width) return
     const top = r.top + boot.scrollTop
     // Phones: no room round the pass, so both go small, tucked against it:
-    // one just above its top-right corner, one just under it on the right
+    // one just above its top-right corner, one centred just under it
     const narrow = innerWidth < 700
     boot.classList.toggle('scratch-narrow', narrow)
     if (narrow) {
       pass.style.left = 'auto'
       pass.style.right = `${Math.max(10, innerWidth - r.right + 6)}px`
       pass.style.top = `${top - pass.offsetHeight - 2}px`
-      // clear of the taped photo, which hangs off the pass's bottom-left
-      const photo = document.querySelector('.taped')?.getBoundingClientRect()
-      const left = photo?.width ? photo.right + 10 : r.left + 8
       down.style.right = 'auto'
-      down.style.left = `${left}px`
-      down.style.maxWidth = `${Math.max(120, r.right - 6 - left)}px`
-      down.style.top = `${top + r.height + 6}px`
+      down.style.left = `${r.left}px`
+      down.style.width = `${r.width}px`
+      down.style.maxWidth = 'none'
+      down.style.top = `${top + r.height + 10}px`
     } else {
       pass.style.right = down.style.right = 'auto'
       down.style.left = down.style.top = ''
