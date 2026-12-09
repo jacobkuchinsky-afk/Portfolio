@@ -1,25 +1,32 @@
 // The two cards that appear either side of the wing in scene 2.
 // Left card first (behind the wing, over the tail), then right (over the nose).
 //
-// image: a path under public/, e.g. '/portfolio/project-one.webp'
-//        (keep it small: ~720 px wide WebP). null shows a placeholder.
-// link:  href opens in a new tab.
-//
-// PLACEHOLDER CONTENT: replace with the real projects.
+// image:     a path under public/ (small WebP, made by scripts/optimize-assets.mjs),
+//            or null for none. imageSize is its [width, height] in pixels.
+//            cutout: a product shot on transparency, shown whole and unframed.
+// short:     the text for cards too narrow for the full one (phones).
+// link:      opens in a new tab; null shows the note instead.
 export const SHOWCASE = [
   {
-    title: 'Project one',
-    text: 'A couple of sentences about what this is, what you built, and what you are proud of. Replace this in src/content/portfolio.js.',
-    image: null,
-    imageAlt: '',
-    link: { label: 'View project', href: '#' },
+    title: 'Peel',
+    kicker: 'My biggest project to date',
+    text: 'A smart speaker I designed from the circuit board up, and soon you’ll be able to buy one. Say “hey Peel” and the wake word, speech recognition and the reply all run on the device itself.',
+    short: 'My biggest project: a smart speaker I’ll be selling.',
+    image: '/images/peel.webp',
+    imageSize: [327, 400],
+    imageAlt: 'A 3D render of Peel: a round black speaker with wavy ridges, a red ring round its middle and a banana-peel logo',
+    cutout: true,
+    link: null,
+    note: 'Coming soon · repo private until launch',
   },
   {
-    title: 'Project two',
-    text: 'A couple of sentences about what this is, what you built, and what you are proud of. Replace this in src/content/portfolio.js.',
+    title: 'Banana\u00adVinci', // soft hyphen: on a narrow card it breaks as Banana-/Vinci
+    kicker: 'Video editor an AI can drive',
+    text: 'A video editor in the browser that an AI edits alongside you. The whole edit lives in one file, so a change lands on screen almost instantly.',
+    short: 'A video editor an AI edits alongside you.',
     image: null,
     imageAlt: '',
-    link: { label: 'View project', href: '#' },
+    link: { label: 'Code on GitHub', href: 'https://github.com/jacobkuchinsky-afk/BananaVinci' },
   },
 ]
 

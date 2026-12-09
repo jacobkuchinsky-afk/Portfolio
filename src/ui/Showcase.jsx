@@ -30,19 +30,29 @@ function Card({ item, index }) {
           <h2>{item.title}</h2>
           <span className="card-index">0{index + 1}</span>
         </header>
-        {item.image ? (
-          <img className="card-image" src={item.image} alt={item.imageAlt} loading="lazy" decoding="async" />
-        ) : (
-          <div className="card-image is-placeholder" aria-hidden="true">
-            <span>Image</span>
-          </div>
+        <p className="card-kicker">{item.kicker}</p>
+        {item.image && (
+          <img
+            className={`card-image${item.cutout ? ' is-cutout' : ''}`}
+            src={item.image}
+            width={item.imageSize[0]}
+            height={item.imageSize[1]}
+            alt={item.imageAlt}
+            loading="lazy"
+            decoding="async"
+          />
         )}
         <div className="card-text">
-          <p>{item.text}</p>
+          <p className="is-full">{item.text}</p>
+          <p className="is-short">{item.short}</p>
         </div>
-        <a className="card-link" href={item.link.href} target="_blank" rel="noopener noreferrer">
-          {item.link.label}
-        </a>
+        {item.link ? (
+          <a className="card-link" href={item.link.href} target="_blank" rel="noopener noreferrer">
+            {item.link.label}
+          </a>
+        ) : (
+          <p className="card-note">{item.note}</p>
+        )}
       </div>
     </article>
   )
