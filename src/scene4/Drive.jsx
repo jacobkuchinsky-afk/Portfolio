@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react'
 import { useFlight, SCENE_4, SCENE_5, DRIVING, phases } from '../state/useFlight.js'
 import { BABO_STORY } from '../content/babo.js'
 import { bootScreen } from '../boot/bootScreen.js'
+import { driveAudio } from '../audio/driveAudio.js'
 
 // Scene 4's skatepark and Babo (src/scene4/drive/), on a canvas over the
 // yellow, with the A / D keycaps that ride above him, and the story of how he
@@ -16,6 +17,7 @@ const touch = typeof window !== 'undefined' && window.matchMedia('(hover: none) 
 
 let loading = null
 function load() {
+  driveAudio.prefetch()
   loading ??= Promise.all([
     import('./drive/engine.js'),
     // The story's fonts (and the GO LEFT paint's, which the canvas can't wait for)

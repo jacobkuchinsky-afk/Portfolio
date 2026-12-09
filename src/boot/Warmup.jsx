@@ -4,6 +4,7 @@ import { useFlight } from '../state/useFlight.js'
 import { bootScreen } from './bootScreen.js'
 import { loadLog } from './loadLog.js'
 import { loadLater } from './assets.js'
+import { engineAudio } from '../audio/engineAudio.js'
 
 // Mounted inside each canvas's <Suspense>, so it runs once that canvas's
 // files are in. Compiles every shader up front and draws a few frames behind
@@ -56,6 +57,7 @@ export function Warmup({ canvas }) {
       bootScreen.progress(1, 'Ready')
       useFlight.getState().markReady()
       loadLater()
+      engineAudio.prefetch()
     }
   })
   return null

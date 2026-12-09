@@ -35,6 +35,17 @@ SOURCES = {
     'explosion': 'https://cdn.freesound.org/previews/165/165911_1445941-hq.mp3',  # Deganoth, explosion 1
     'whoosh': 'https://cdn.freesound.org/previews/486/486234_7254895-hq.mp3',  # BennettFilmTeacher, whip zoom whoosh
     'backfire': 'https://cdn.freesound.org/previews/385/385935_7097737-hq.mp3',  # Pól, engine backfire
+    # Babo's skatepark (scene 4)
+    'train-motor': 'https://cdn.freesound.org/previews/700/700034_14219512-hq.mp3',  # JotrainG, electric train motor idle
+    'skate-roll': 'https://cdn.freesound.org/previews/504/504879_7708176-hq.mp3',  # rabbydaw, skateboard rolling
+    'cracking-earth': 'https://cdn.freesound.org/previews/222/222521_255863-hq.mp3',  # uagadugu, cracking earthquake
+    'thud': 'https://cdn.freesound.org/previews/536/536766_1415754-hq.mp3',  # egomassive, thud
+    'skate-drop': 'https://cdn.freesound.org/previews/740/740121_14631530-hq.mp3',  # FOSSarts, skateboard drop
+    'bin-hit': 'https://cdn.freesound.org/previews/405/405655_2469791-hq.mp3',  # apinasaundi, plastic trash bin hit
+    'wood-impact': 'https://cdn.freesound.org/previews/803/803551_14398363-hq.mp3',  # agaisgsbs, wooden impact
+    'dirt-fall': 'https://cdn.freesound.org/previews/504/504626_4437257-hq.mp3',  # leonelmail, very heavy body fall on dirt
+    'rubble-bag': 'https://cdn.freesound.org/previews/691/691986_5287430-hq.mp3',  # Sadiquecat, bag of rubble tossed
+    'rubble': 'https://cdn.freesound.org/previews/758/758580_11537497-hq.mp3',  # magnuswaker, rubble
 }
 
 # Loops: [source, start, loop length, crossfade, filters]. Low sample rate: all of them sit under 7 kHz
@@ -45,10 +56,12 @@ LOOPS = {
     'rocket': ['rocket', 6.0, 8.0, 2.0, 'highpass=f=30,lowpass=f=6500'],
     'wind': ['wind', 2.0, 9.0, 2.0, 'highpass=f=60,lowpass=f=6000'],
     'grind': ['drag', 0.9, 2.4, 0.5, 'highpass=f=80,lowpass=f=5000'],
+    'babo-motor': ['train-motor', 0.1, 1.8, 0.4, 'highpass=f=60,lowpass=f=2500'],
+    'babo-roll': ['skate-roll', 0.3, 1.7, 0.4, 'highpass=f=60,lowpass=f=4000'],
 }
 LOOP_PAD = 0.15  # seconds of the loop's own tail before it and head after it
 
-# One-shots: [[source, start, length, delay, gain dB], ...], filters, fade-out seconds
+# One-shots: [[source, start, length, delay, gain dB], ...], filters, fade-out seconds[, fade-in seconds]
 SHOT_RATE = 44100
 SHOTS = {
     'click': [[['switch', 0.0, 0.3, 0, 0]], 'highpass=f=150,lowpass=f=9000', 0.08],
@@ -60,6 +73,12 @@ SHOTS = {
     'zip': [[['whoosh', 0.0, 0.42, 0, 0]], 'highpass=f=120,lowpass=f=7000', 0.12],
     'touchdown': [[['impacts', 0.22, 1.4, 0, 0], ['drag', 1.2, 1.4, 0.05, -8]], 'highpass=f=30,lowpass=f=6000', 0.6],
     'cough': [[['backfire', 0.0, 0.5, 0, 0]], 'highpass=f=50,lowpass=f=3500', 0.2],
+    'babo-rise': [[['cracking-earth', 1.0, 1.4, 0, 0]], 'highpass=f=40,lowpass=f=3000', 0.7, 0.25],
+    'babo-pop': [[['thud', 0.1, 0.35, 0, 0]], 'highpass=f=60,lowpass=f=2500', 0.12],
+    'babo-land': [[['skate-drop', 0.18, 1.0, 0, 0]], 'highpass=f=50,lowpass=f=6500', 0.5],
+    'babo-cone': [[['bin-hit', 0.0, 0.6, 0, 0]], 'highpass=f=90,lowpass=f=6000', 0.25],
+    'babo-slam': [[['wood-impact', 0.70, 0.33, 0, 0], ['thud', 0.1, 0.35, 0, -4]], 'highpass=f=50,lowpass=f=6000', 0.12],
+    'babo-smash': [[['dirt-fall', 0.3, 1.3, 0, 0], ['rubble-bag', 1.38, 1.0, 0.02, -2], ['rubble', 0.0, 1.0, 0.08, -6]], 'highpass=f=35,lowpass=f=6000', 0.6],
 }
 
 # Every file comes out at the same loudness (loops: integrated, one-shots: their loudest
@@ -128,7 +147,7 @@ def make_loop(name, start, length, fade, filters):
     return loop[n - pad:] + loop + loop[:pad]
 
 
-def make_shot(layers, filters, fade):
+def make_shot(layers, filters, fade, fade_in=0.003):
     mixed = array.array('f')
     for name, start, length, delay, gain in layers:
         part = decode(name, start, length, SHOT_RATE, filters)
@@ -139,7 +158,7 @@ def make_shot(layers, filters, fade):
         k = 10 ** (gain / 20)
         for i, v in enumerate(part):
             mixed[offset + i] += v * k
-    attack = round(0.003 * SHOT_RATE)  # no click where the cut starts
+    attack = round(fade_in * SHOT_RATE)  # no click where the cut starts
     tail = round(fade * SHOT_RATE)
     for i in range(attack):
         mixed[i] *= i / attack
@@ -169,8 +188,8 @@ def main():
         encode(samples, LOOP_RATE, path, '64k')
         manifest['loops'][out] = length
         rows.append((out, samples, LOOP_RATE, path))
-    for out, (layers, filters, fade) in SHOTS.items():
-        samples = level(make_shot(layers, filters, fade), SHOT_RATE, loop=False)
+    for out, shot in SHOTS.items():
+        samples = level(make_shot(*shot), SHOT_RATE, loop=False)
         path = os.path.join(OUT, out + '.mp3')
         encode(samples, SHOT_RATE, path, '96k')
         rows.append((out, samples, SHOT_RATE, path))

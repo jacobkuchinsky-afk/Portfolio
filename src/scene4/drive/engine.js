@@ -5,6 +5,7 @@ import { createSeesaw, createLoop } from './props.js'
 import { createLidarMap, createTracks, createShake } from './effects.js'
 import { createFloor } from './finale.js'
 import { DRIVING } from '../../state/useFlight.js'
+import { driveAudio } from '../../audio/driveAudio.js'
 
 // Scene 4's drive: the skatepark builds itself in on the yellow, Babo drops
 // in from the ceiling at its right-hand end, "GO LEFT" fades in painted on
@@ -132,6 +133,7 @@ export function createDrive({ canvas, keys, story, nameplate, images, onBuilt, o
   const view = { w: 0, h: 0, dpr: 1, k: 1, groundY: 0, width: 0 }
   const cam = { x: null, y: 0, look: 0 }
   const builds = new Map() // feature → time it starts building
+  const popped = new Set() // features that have made their sound coming up
   const spawned = new Set() // cone features whose cones exist
   const held = { left: new Set(), right: new Set() } // what's holding each direction: keys, pointers
   let phase = null
@@ -303,7 +305,10 @@ export function createDrive({ canvas, keys, story, nameplate, images, onBuilt, o
       }
       if (cone.hitAt === null) {
         const p = body.getPosition()
-        if (Math.abs(p.x - home) > 0.25 || Math.abs(body.getAngle()) > 0.35) cone.hitAt = now
+        if (Math.abs(p.x - home) > 0.25 || Math.abs(body.getAngle()) > 0.35) {
+          cone.hitAt = now
+          driveAudio.cone(babo ? babo.body.getLinearVelocity().length() / 8 : 0.5)
+        }
         continue
       }
       const since = now - cone.hitAt
@@ -336,6 +341,7 @@ export function createDrive({ canvas, keys, story, nameplate, images, onBuilt, o
     const grounded = babo.grounded()
     if (!landed && grounded) {
       landed = true
+      driveAudio.land(1)
       for (const b of [babo.body, ...babo.wheels.map((w) => w.wheel)]) b.setLinearDamping(0)
     }
     if (phase === 'babo') {
@@ -705,7 +711,10 @@ export function createDrive({ canvas, keys, story, nameplate, images, onBuilt, o
     const powered = loop.step(babo, going, STEP) || boostHill(going)
     babo.drive(going, loop.holding(babo) || !!fin, powered)
     babo.step()
-    for (const slam of seesaw.step(babo)) shake.kick(Math.min(6, slam.power * 2))
+    for (const slam of seesaw.step(babo)) {
+      shake.kick(Math.min(6, slam.power * 2))
+      driveAudio.slam(slam.power)
+    }
     if (phase === 'drive' && !fin) landRight()
     if (fin) fly()
     if (now < reboundUntil)
@@ -745,6 +754,7 @@ export function createDrive({ canvas, keys, story, nameplate, images, onBuilt, o
       const landing = st.air > AIRBORNE ? -st.vy : 0
       st.air = 0
       if (landing > SCUFF) {
+        driveAudio.land((landing - SCUFF) / 6)
         if (landing > THUMP) {
           shake.kick((landing - THUMP) * 2.4)
           reboundUntil = now + REBOUND.for
@@ -895,6 +905,7 @@ export function createDrive({ canvas, keys, story, nameplate, images, onBuilt, o
     fin.smashAt = now
     const v = babo.body.getLinearVelocity()
     shake.kick(14)
+    driveAudio.smash()
     const [x, y] = toScreen(babo.body.getPosition().x, lowest())
     floor.smash({ x, y }, -v.y * view.k, { fall: FALL_TOGETHER, stop: STOP_T })
   }
@@ -947,6 +958,11 @@ export function createDrive({ canvas, keys, story, nameplate, images, onBuilt, o
 
     if (riseAt !== null && builtAt === null && now >= riseAt + RISE_TIME * 0.5) scheduleFirst()
     if (builtAt !== null) buildAhead()
+    for (const [f, at] of builds)
+      if (now >= at && !popped.has(f)) {
+        popped.add(f)
+        driveAudio.pop()
+      }
     if (phase === 'course' && builtAt !== null && now >= builtAt) onBuilt()
     spawnCones()
     updateCones()
@@ -960,6 +976,13 @@ export function createDrive({ canvas, keys, story, nameplate, images, onBuilt, o
       }
       acc = Math.min(acc, STEP)
       updateBabo(dt)
+      driveAudio.update({
+        speed: babo.body.getLinearVelocity().length(),
+        throttle: phase === 'drive' && !fin ? throttle() : 0,
+        grounded: babo.grounded(),
+        flying: !!fin,
+        fall: Math.max(0, -babo.body.getLinearVelocity().y),
+      })
       if (phase === 'drive' && !fin && babo.body.getPosition().x < FINALE.edgeX - 0.3) launch()
       if (phase === 'drive' && !fin) lidar.scan(babo.body, dt, now)
     } else if (cones.length) world.step(dt, 8, 3)
@@ -1027,6 +1050,8 @@ export function createDrive({ canvas, keys, story, nameplate, images, onBuilt, o
       if (phase === 'course' && riseAt === null) {
         updateCamera(0, true)
         riseAt = now
+        driveAudio.start()
+        driveAudio.rise()
       }
       if (phase === 'babo' && !babo) dropBabo()
       if (phase === 'drive' && hint.at === null) layOutStart()
@@ -1034,6 +1059,7 @@ export function createDrive({ canvas, keys, story, nameplate, images, onBuilt, o
     },
     destroy() {
       cancelAnimationFrame(frame)
+      driveAudio.stop()
       observer.disconnect()
       floor.reset()
       for (const el of [...story, nameplate]) el?.classList.remove('is-shown', 'is-near')

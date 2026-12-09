@@ -53,3 +53,15 @@ All from Freesound (https://freesound.org), released under CC0 1.0 (public domai
 - Engine hit (`hit`): "Explosion 1.wav" by Deganoth (https://freesound.org/s/165911/)
 - Drop (`zip`): "Whoosh For Whip Zoom" by BennettFilmTeacher (https://freesound.org/s/486234/)
 - Flameout coughs (`cough`): "S012_Engine_Backfire_Mono.wav" by Pól (https://freesound.org/s/385935/)
+
+### Babo's skatepark (scene 4)
+
+- Babo's motor (`babo-motor`): "Electric Train Motor Idle - Loop (Queensland Rail InterCity Express)" by JotrainG (https://freesound.org/s/700034/)
+- His wheels (`babo-roll`): "skateboard rolling.wav" by rabbydaw (https://freesound.org/s/504879/)
+- The course rising (`babo-rise`): "Cracking Earthquake (cracking soil, cracking stone)" by uagadugu (https://freesound.org/s/222521/)
+- Pieces coming up (`babo-pop`, part of `babo-slam`): "Thud.ogg" by egomassive (https://freesound.org/s/536766/)
+- Landings (`babo-land`): "skateboard drop 1" by FOSSarts (https://freesound.org/s/740121/)
+- Cones (`babo-cone`): "found trashbin plastic hit.wav" by apinasaundi (https://freesound.org/s/405655/)
+- The seesaw (`babo-slam`): "wooden impact" by agaisgsbs (https://freesound.org/s/803551/)
+- Through the ground (`babo-smash`): "BODY FALL - V HVY - DIRT" by leonelmail (https://freesound.org/s/504626/), "Bag of rubble being tossed" by Sadiquecat (https://freesound.org/s/691986/) and "Rubble Trouble" by magnuswaker (https://freesound.org/s/758580/)
+- The air off the cliff reuses the flight's `wind`.

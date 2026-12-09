@@ -4,7 +4,9 @@
     "engine-roar": 8.0,
     "rocket": 8.0,
     "wind": 9.0,
-    "grind": 2.4
+    "grind": 2.4,
+    "babo-motor": 1.8,
+    "babo-roll": 1.7
   },
   "pad": 0.15
 }
